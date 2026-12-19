@@ -9,9 +9,19 @@ name: Sync Pools
 on:
   schedule:
     - cron: "17 * * * *" # раз в час (не на ровном часу)
-  workflow_dispatch: {} # ручной запуск
+  workflow_dispatch: {} # ручной запуск (и dispatch из крона воркера)
   push:
     branches: [main]
+    paths: # только изменения логики пулов, а не каждый коммит (доки и т.п.)
+      - "src/config.js"
+      - "src/pools.js"
+      - "scripts/sync-pools.mjs"
+      - ".github/workflows/sync-pools.yml"
+
+# Не гоняем несколько синков пулов одновременно (DefiLlama медленный и лимитит)
+concurrency:
+  group: sync-pools
+  cancel-in-progress: false
 
 jobs:
   sync:

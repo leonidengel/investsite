@@ -8,7 +8,12 @@ name: Sync Portfolio
 on:
   schedule:
     - cron: "*/15 * * * *"
-  workflow_dispatch: {} # ручной запуск (и кнопка Refresh на дашборде, если задан GITHUB_DISPATCH_TOKEN)
+  workflow_dispatch: {} # ручной запуск (крон воркера и кнопка Refresh через GITHUB_DISPATCH_TOKEN)
+
+# Один синк за раз (запуски из крона воркера и schedule могут совпадать)
+concurrency:
+  group: sync-portfolio
+  cancel-in-progress: false
 
 jobs:
   sync:

@@ -228,8 +228,10 @@ function dispatchWorkflow(env, file) {
   }).catch(() => false);
 }
 
-// Пулы: дёргаем GH-синк, если кэш старше ~55 мин (schedule у GitHub ненадёжен)
+// Пулы: дёргаем GH-синк, если кэш старше ~55 мин (schedule у GitHub ненадёжен).
+// Попытки диспатча ограничены разом в ~50 мин, чтобы упавший синк не спамил DefiLlama.
 const POOLS_TTL = 55 * 60 * 1000;
+const POOLS_RETRY = 50 * 60 * 1000;
 async function ensurePools(env) {
   try {
     const raw = await env.DATA.get("poolsIndex");
@@ -238,6 +240,11 @@ async function ensurePools(env) {
       if (age < POOLS_TTL) return;
     }
   } catch (e) { /* нет/битый индекс — пробуем обновить */ }
+  try {
+    const last = await env.DATA.get("poolsDispatchAt");
+    if (last && Date.now() - new Date(last).getTime() < POOLS_RETRY) return;
+    await env.DATA.put("poolsDispatchAt", new Date().toISOString());
+  } catch (e) {}
   await dispatchWorkflow(env, "sync-pools.yml");
 }
 
