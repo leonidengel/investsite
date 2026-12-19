@@ -31,7 +31,7 @@
 - **Внешние синки (GitHub Actions):**
   - `scripts/sync-portfolio.mjs` — каждые 15 мин: Zerion (портфели кошельков) + Russian Stocks (MOEX) + ручные активы + история + курсы → KV.
   - `scripts/sync-pools.mjs` — раз в час: DefiLlama (горячие пулы) → KV.
-- **Worker** — тонкий слой: отдаёт статику и готовые JSON из KV. Сам к Zerion/CoinGecko не ходит (с egress-IP Cloudflare они отдают 429); крон воркера обновляет только РФ-watchlist (MOEX по HTTP).
+- **Worker** — тонкий слой: отдаёт статику и готовые JSON из KV. Сам к Zerion/CoinGecko не ходит (с egress-IP Cloudflare они отдают 429). Крон воркера (`*/15`) дёргает GH-синки через `workflow_dispatch` (`GITHUB_DISPATCH_TOKEN`) и обновляет РФ-watchlist (MOEX по HTTP) — GitHub `schedule` сильно задерживается.
 - **Деплой:** автоматический при пуше в `main` (GitHub Actions) либо вручную с API-токеном (OAuth wrangler протух — см. ACCESS.md).
 
 ---

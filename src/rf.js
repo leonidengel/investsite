@@ -18,8 +18,8 @@ const base = "iss.meta=off&iss.only=securities,marketdata";
 function secUrl(secid, klass) {
   const c = "&securities.columns=SECID,SHORTNAME,ISIN,SECTYPE,PREVPRICE,BOARDID" +
     "&marketdata.columns=SECID,LAST,LASTCHANGEPRCNT,WAPRICE,VALUE,ISSUECAPITALIZATION,TRADINGSTATUS,UPDATETIME,BOARDID";
-  const b = "&securities.columns=SECID,SHORTNAME,ISIN,MATDATE,COUPONVALUE,COUPONPERCENT,ACCRUEDINT,YIELDATPREVWAPRICE,BOARDID" +
-    "&marketdata.columns=SECID,LAST,WAPRICE,VALUE,TRADINGSTATUS,UPDATETIME,BOARDID";
+  const b = "&securities.columns=SECID,SHORTNAME,ISIN,MATDATE,COUPONVALUE,COUPONPERCENT,ACCRUEDINT,YIELDATPREVWAPRICE,PREVPRICE,BOARDID" +
+    "&marketdata.columns=SECID,LAST,LASTCHANGEPRCNT,WAPRICE,VALUE,TRADINGSTATUS,UPDATETIME,BOARDID";
   const p = "&securities.columns=SECID,SHORTNAME,BOARDID" +
     "&marketdata.columns=SECID,LASTVALUE,CURRENTVALUE,LASTCHANGEPRC,MONTHCHANGEPRC,YEARCHANGEPRC,CAPITALIZATION,UPDATETIME,TRADEDATE,BOARDID";
   const path =
@@ -88,6 +88,8 @@ async function fetchSecurity(item) {
   if (item.klass === "bonds") {
     return {
       ...common,
+      prev: s.PREVPRICE ?? null,
+      changePct: changePct(m.LASTCHANGEPRCNT, common.last, s.PREVPRICE),
       matDate: s.MATDATE ?? null,
       coupon: s.COUPONVALUE ?? null,
       couponPct: s.COUPONPERCENT ?? null,

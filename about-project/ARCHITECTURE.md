@@ -14,7 +14,8 @@
 
 - **Дашборд** (`/`): общий donut по 3 кошелькам (Rabby, Tangem + Russian Stocks),
   курсы валют/индекс страха и жадности, история стоимости портфеля, карточки
-  позиций с APR/Health Factor.
+  позиций с APR/Health Factor, блок **Russian Instruments** (watchlist MOEX, `/api/rf`:
+  акции/ОФЗ/паи, рендер в `/dash2.js` → `rfHtml()`).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
 
@@ -42,14 +43,14 @@
 ## 3. Структура файлов
 
 ```
-portfolio.engels/
+portfolio/
 ├── wrangler.toml                ← Worker «portfolio»: main=src/index.js, cron */15, KV DATA
 ├── src/
-│   ├── index.js                 ← точка входа Worker'а: роуты, refreshAll, ensureRF, getSnapshot
+│   ├── index.js                 ← точка входа Worker'а: роуты, refreshAll, ensureRF, dispatchWorkflow, getSnapshot
 │   ├── dashboard.js             ← DASHBOARD_HTML + DASHBOARD_JS + DASHBOARD_JS2
 │   │                              (оболочка дашборда + клиентский JS в 2 файлах)
 │   ├── config.js                ← Кошельки, РФ-watchlist, токены пулов, палитра
-│   ├── rates.js                 ← Курсы валют (CoinGecko/Coinbase/MOEX/ЦБ) + F&G + mcap
+│   ├── rates.js                 ← Курсы валют (CoinGecko/Coinbase/ЦБ) + F&G + mcap
 │   ├── rf.js                    ← РФ-инструменты (MOEX ISS по HTTP) + кошелёк Russian Stocks
 │   └── pools.js                 ← Логика пулов: классификация, средние APY, рендер
 ├── scripts/
@@ -150,7 +151,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 `.github/workflows/sync-portfolio.yml` → `scripts/sync-portfolio.mjs`:
 
 ```
-refreshRates(env)          → CoinGecko/Coinbase/MOEX/CBR/F&G → KV rates
+refreshRates(env)          → CoinGecko/Coinbase/CBR/F&G → KV rates
 refreshAll(env)            → Zerion portfolio+positions (2 кошелька, + Aave Health Factor)
                            → rfWalletSnapshot(env): MOEX AKMMA (₽) + ручные активы (KV manual)
                            → KV snapshot + точка истории {t,total,mcap} → KV history
@@ -182,19 +183,24 @@ fetch yields.llama.fi/pools (10.9 MB)
 `wrangler.toml` → `scheduled()` в `src/index.js`:
 
 ```
-ensureRF(env)   → только РФ-watchlist (/api/rf) через MOEX ISS по HTTP (TTL 1 час)
+dispatchWorkflow("sync-portfolio.yml") → workflow_dispatch GH-синка (секрет GITHUB_DISPATCH_TOKEN)
+ensurePools(env)   → если poolsIndex старше ~55 мин → dispatch sync-pools.yml
+ensureRF(env)      → РФ-watchlist (/api/rf) через MOEX ISS по HTTP (TTL 1 час)
 ```
 
-Портфель и курсы воркер **не** обновляет — это делает `sync-portfolio.mjs`.
+Портфель и курсы воркер **не** обновляет — это делает `sync-portfolio.mjs` в CI.
 Причина: с IP Cloudflare Zerion отвечает 429, а CoinGecko — 429 Rate Limit.
+GitHub `schedule` на этом репо сильно задерживается (и выключается после 60 дней
+без коммитов — `disabled_inactivity`), поэтому синк триггерим из крона воркера
+через `workflow_dispatch`.
 
 ### 5.5. `/api/refresh` (кнопка Refresh на дашборде)
 
 ```
 GET /api/refresh:
   - возвращает текущий snapshot из KV (свежесть — до 15 мин, её обеспечивает GH-синк)
-  - в waitUntil: ensureRF(env)
-  - если задан секрет Worker'а GITHUB_DISPATCH_TOKEN — шлёт
+  - в waitUntil: ensureRF(env) + dispatchWorkflow("sync-portfolio.yml")
+  - секрет Worker'а GITHUB_DISPATCH_TOKEN задан → шлёт
     POST /repos/leonidengel/investsite/actions/workflows/sync-portfolio.yml/dispatches
     (мгновенный запуск CI-синка). Без токена — просто отдаёт snapshot.
 ```
@@ -297,7 +303,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Источник | Что берём | Статус с IP Cloudflare Worker'а | Статус с Mac / GH Actions | Нюанс |
 |---|---|---|---|---|
 | **Zerion** (ключ) | портфели кошельков | ❌ **429** `Too many free organizations` (лимит `freeorgip`) | ✅ 200 | поэтому синк в GH Actions; воркер к Zerion не ходит |
-| **MOEX ISS** | РФ-бумаги, USD/RUB | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | везде `http://iss.moex.com/iss` |
+| **MOEX ISS** | РФ-бумаги (RF-инструменты, Russian Stocks) | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | только `src/rf.js`, `http://iss.moex.com/iss`; USD/RUB-курсы из rates.js убраны |
 | **CoinGecko** | BTC/ETH/USDT/USDC, total mcap | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
@@ -309,8 +315,8 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 
 > Zerion: тариф developer: 2000 запросов/сутки, 3/сек, плюс `freeorgip` — «слишком много
 > бесплатных организаций с одного IP» (все egress-IP Cloudflare). BestChange API
-> публично недоступен; пары USDT/RUB удалены с крупных бирж → USDT→₽ через CoinGecko
-> (+ fallback MOEX USD/RUB по HTTP).
+> публично недоступен; пары USDT/RUB удалены с крупных бирж → USDT→₽ через CoinGecko.
+> MOEX-курсы (USD/RUB) из `rates.js` убраны (не нужны, лишние запросы).
 
 ---
 
@@ -319,11 +325,17 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Workflow | Триггер | Что делает |
 |---|---|---|
 | `deploy-worker.yml` | push в main / вручную | `npx wrangler deploy` (деплой Worker'а «portfolio») |
-| `sync-portfolio.yml` | cron `*/15 * * * *` / вручную | `node scripts/sync-portfolio.mjs` (портфель+курсы+история+rf) |
-| `sync-pools.yml` | cron `17 * * * *` / push / вручную | `node scripts/sync-pools.mjs` (пулы) |
+| `sync-portfolio.yml` | `workflow_dispatch` из крона воркера (и ручной) / cron `*/15` | `node scripts/sync-portfolio.mjs` (портфель+курсы+история+rf) |
+| `sync-pools.yml` | `workflow_dispatch` из крона воркера / push / cron `17 * * * *` / вручную | `node scripts/sync-pools.mjs` (пулы) |
 
 Секреты GitHub Actions (см. ACCESS.md):
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ZERION_API_KEY`.
+
+> GitHub `schedule` на free-тарифе сильно задерживается (наблюдалось: часовой cron
+> фактически раз в 4–7 часов), а после 60 дней без коммитов расписание выключается
+> (`disabled_inactivity`). Поэтому основной триггер синков — крон воркера +
+> `GITHUB_DISPATCH_TOKEN` (`workflow_dispatch`); `gh workflow enable <file>` включает
+> выключенный workflow обратно.
 
 > Worker `lp` деплоится **вручную** (`cd lp && npx wrangler deploy` с API-токеном в env).
 
@@ -351,8 +363,8 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
    Лучше стейл-кэш, чем ошибка.
 
 7. **Не портить снапшот.** Воркер никогда не вызывает Zerion (429) и не перезаписывает
-   снапшот/курсы неполными данными; источники, доступные из воркера (MOEX HTTP,
-   Coinbase, CBR, CoinLore), работают как fallback.
+   снапшот/курсы неполными данными; источники, доступные из воркера (Coinbase, CBR,
+   CoinLore), работают как fallback.
 
 ---
 

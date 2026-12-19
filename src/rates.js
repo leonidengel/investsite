@@ -4,10 +4,9 @@
 //     (BestChange API недоступен публично — таймаут/геоблок; пары USDT/RUB
 //      удалены на Binance/Bybit/OKX/KuCoin/MEXC/WhiteBIT)
 //   - Fallback BTC/ETH: Coinbase spot (работает, без ключа)
-//   - Fallback USDT→RUB: MOEX USD/RUB (курс доллара, USDT≈USD)
 //   - alternative.me: индекс страха и жадности
-// Кэш в KV (rates), обновляется по крону и при /api/refresh; /api/rates отдаёт
-// кэш, если он свежий (< 5 мин), иначе обновляет на лету.
+// Кэш в KV (rates) обновляет внешний синк (scripts/sync-portfolio.mjs); /api/rates
+// отдаёт кэш, пока он свежий (< 20 мин), иначе пробует обновить fallback-источниками.
 
 const KV_KEY = "rates";
 // Курсы обновляет внешний синк (scripts/sync-portfolio.mjs, раз в 15 мин, с IP GitHub-раннера,
@@ -45,7 +44,8 @@ async function fetchRetry(url, tries = 3) {
   return null;
 }
 
-// BTC/ETH в USD + USDT/USDC→₽: CoinGecko, при неудаче — Coinbase spot / MOEX USD/RUB
+// BTC/ETH в USD + USDT/USDC→₽: CoinGecko, при неудаче — Coinbase spot.
+// MOEX-курсы (USD/RUB) убраны — не нужны, не тратим запросы.
 async function fetchPx() {
   const cg = await fetchRetry("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,usd-coin&vs_currencies=usd,rub");
   let btcUsd = null, ethUsd = null, usdtRub = null, usdcRub = null;
@@ -66,21 +66,6 @@ async function fetchPx() {
     const ce = await fetchRetry("https://api.coinbase.com/v2/prices/ETH-USD/spot");
     if (ce) {
       try { const j = await ce.json(); if (j.data?.amount) ethUsd = Number(j.data.amount); } catch (e) {}
-    }
-  }
-  // USDT/USDC→RUB: если CoinGecko не дал — берём USD/RUB с MOEX (USDT≈USD).
-  // MOEX — по HTTP (HTTPS-сертификат «Russian Trusted Sub CA» не доверяется Cloudflare).
-  if (usdtRub == null || usdcRub == null) {
-    const moex = await fetchRetry("http://iss.moex.com/iss/engines/currency/markets/selt/boards/CETS/securities/USD000UTSTOM.json?iss.meta=off&iss.only=marketdata&marketdata.columns=SECID,LAST");
-    if (moex) {
-      try {
-        const j = await moex.json();
-        const last = j.marketdata?.data?.[0]?.[1];
-        if (last != null) {
-          if (usdtRub == null) usdtRub = Number(last);
-          if (usdcRub == null) usdcRub = Number(last);
-        }
-      } catch (e) {}
     }
   }
   return { btcUsd, ethUsd, usdtRub, usdcRub };

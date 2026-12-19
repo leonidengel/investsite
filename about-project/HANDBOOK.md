@@ -11,7 +11,7 @@
 ## 1. TL;DR — как начать
 
 ```bash
-cd /Users/leonidengel/Downloads/projects/portfolio.engels
+cd /Users/leonidengel/Downloads/projects/portfolio
 
 # 1. Проверка синтаксиса всех исходников
 for f in src/*.js scripts/*.mjs; do node --check "$f" || echo "BROKEN: $f"; done
@@ -53,11 +53,12 @@ node scripts/sync-pools.mjs
 |---|---|
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
 | Изменить РФ-паи/акции | `src/config.js` → `RF_WALLET.holdings`, `RF_WATCHLIST` |
+| UI РФ-инструментов (watchlist) | `src/dashboard.js` → `DASHBOARD_JS2` → `rfHtml()` (данные `/api/rf`) |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
 | Порог TVL пулов | `src/pools.js` → `const MIN_TVL` (сейчас 40 000) |
 | Сколько пулов в категории | `src/pools.js` → `const TOP_N` (сейчас 50) |
 | Окна APY (7/30/... дней) | `src/pools.js` → `POOL_PERIODS` |
-| Частота крона воркера | `wrangler.toml` → `crons` (сейчас `*/15`, делает только ensureRF) |
+| Частота крона воркера | `wrangler.toml` → `crons` (сейчас `*/15`: dispatchWorkflow + ensurePools + ensureRF) |
 | Новый API-endpoint | `src/index.js` → блок `if (url.pathname === "/api/...")` |
 | Внешний вид дашборда | `src/dashboard.js` (HTML/CSS в `DASHBOARD_HTML`, JS в `DASHBOARD_JS` / `DASHBOARD_JS2`) |
 | Источники курсов | `src/rates.js` → `fetchPx()` / `fetchCbr()` / `fetchMcap()` |
@@ -139,10 +140,12 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
 | Coinbase, CBR, alternative.me | ✅ | ✅ |
 
 **Следствия:**
-- Портфель/курсы/историю синкает **GitHub Actions** (`scripts/sync-portfolio.mjs`).
+- Портфель/курсы/историю синкает **GitHub Actions** (`scripts/sync-portfolio.mjs`),
+  запуск — `workflow_dispatch` из крона воркера (`GITHUB_DISPATCH_TOKEN`).
 - Воркер к Zerion **не ходит** (и не должен — иначе 429 и испорченный снапшот).
-- MOEX — **всегда по HTTP** (`http://iss.moex.com/iss`), как в `src/rf.js` и `src/rates.js`.
-- Не убирай fallback'и: Coinbase (BTC/ETH), MOEX HTTP (USD/RUB), CoinLore (mcap), CBR, F&G.
+- MOEX (только `src/rf.js`, РФ-инструменты + Russian Stocks) — **всегда по HTTP**
+  (`http://iss.moex.com/iss`). MOEX-курсы (USD/RUB) из `rates.js` убраны (не нужны).
+- Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), CBR, F&G.
 
 ### 3.6. Не ретраить 4xx (кроме 429)
 
@@ -182,12 +185,20 @@ npx wrangler deploy
 
 ### 3.11. `/api/refresh` не синкает портфель
 
-Кнопка Refresh теперь возвращает текущий snapshot из KV (свежесть — до 15 мин, её
-даёт GH-синк) + делает `ensureRF` в фоне. Если задать Worker-secret
-`GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: write), `/api/refresh` будет
-дёргать `workflow_dispatch` и синк случится почти сразу. Без токена —
-просто перечитывание KV. **Не возвращай вызов `refreshAll` в `/api/refresh`** —
-из воркера Zerion отдаст 429 и затрёт снапшот ошибками.
+Кнопка Refresh возвращает текущий snapshot из KV (свежесть — до 15 мин, её
+даёт GH-синк) + делает `ensureRF` и `dispatchWorkflow("sync-portfolio.yml")` в фоне
+(секрет Worker'а `GITHUB_DISPATCH_TOKEN` задан). **Не возвращай вызов `refreshAll`
+в `/api/refresh`** — из воркера Zerion отдаст 429 и затрёт снапшот ошибками.
+
+### 3.12. GitHub `schedule` ненадёжен
+
+Cron GitHub Actions на этом репо сильно задерживается (наблюдалось: `17 * * * *`
+фактически раз в 4–7 часов, `*/15` — один запуск за 4+ часа), а после 60 дней без
+коммитов GitHub выключает расписание (`disabled_inactivity` — так было с
+`Sync Pools`). Поэтому синки дёргает крон воркера (`*/15`) через `workflow_dispatch`
+(`dispatchWorkflow` в `src/index.js`, секрет `GITHUB_DISPATCH_TOKEN`). Если workflow
+всё же выключен — `gh workflow enable sync-portfolio.yml` (и `sync-pools.yml`).
+Не полагайся на один `schedule`.
 
 ---
 
@@ -330,7 +341,8 @@ gh workflow run sync-pools.yml
 | `ratesHtml is not defined` | JS2 не загрузился до render | оба `<script>` в `<head>`, см. §3.9 |
 | `error 1101` (CPU limit) | тяжёлая работа в Worker'е | вынести в sync-скрипт / CI |
 | Пулы пустые/старые | sync-pools не запускался | `gh workflow run sync-pools.yml` / `node scripts/sync-pools.mjs` |
-| `/api/refresh` ничего не обновил | Он не синкает портфель (только отдаёт KV) | GH-синк ≤15 мин; либо добавить `GITHUB_DISPATCH_TOKEN` |
+| `/api/refresh` ничего не обновил | Он не синкает портфель (только отдаёт KV) | GH-синк ≤15 мин (крон воркера дёргает workflow_dispatch); проверить `GITHUB_DISPATCH_TOKEN` и `gh run list` |
+| Снапшот/история отстают на часы | GitHub `schedule` задерживается / workflow выключен (`disabled_inactivity`) | `gh workflow list`; `gh workflow enable sync-portfolio.yml`; проверить, что крон воркера диспатчит (`GITHUB_DISPATCH_TOKEN` задан) |
 | `wrangler whoami` — Not logged in | OAuth wrangler истёк | Деплой через `CLOUDFLARE_API_TOKEN` env (§3.10) |
 | Сайт не открывается с Mac без VPN | DNS-блок `workers.dev` | DoH + `--resolve` для проверок (§1) |
 

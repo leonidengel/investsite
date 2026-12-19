@@ -1,7 +1,7 @@
 # 🗂 Структура проекта investsite
 
 ```
-portfolio.engels/
+portfolio/
 ├── README.md                    ← обзор проекта, сайты, быстрый старт
 ├── STRUCTURE.md                 ← этот файл
 ├── PLANS.md                     ← статус и планы
@@ -26,12 +26,13 @@ portfolio.engels/
 │                                    cron */15 (только ensureRF), KV DATA
 ├── src/
 │   ├── index.js                 ← Worker: роуты (/ , /pools, /api/*), refreshAll, ensureRF,
+│   │                              dispatchWorkflow/ensurePools (крон дёргает GH-синки),
 │   │                              getSnapshot; к Zerion/CoinGecko НЕ ходит
 │   ├── dashboard.js             ← HTML-оболочка + /dash.js + /dash2.js (клиентский рендер)
 │   ├── config.js                ← WALLETS (Rabby/Tangem + Russian Stocks), RF_WATCHLIST,
 │   │                              POOL_BLUE/STABLE_TOKENS, сети, палитра
 │   ├── pools.js                 ← логика пулов для sync-pools: классификация, средние APY, рендер
-│   ├── rates.js                 ← курсы (CoinGecko/Coinbase/MOEX HTTP/CBR/F&G) + mcap
+│   ├── rates.js                 ← курсы (CoinGecko/Coinbase/CBR/F&G) + mcap
 │   │                              (CoinGecko/Coinpaprika/CoinLore), TTL 20 мин
 │   └── rf.js                    ← РФ-инструменты: MOEX ISS по HTTP, per-security,
 │                                  rfWalletSnapshot() — кошелёк Russian Stocks (₽) + manual

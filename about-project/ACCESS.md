@@ -69,7 +69,7 @@ credentials/
 | Secret | Статус | Значение / как задать |
 |---|---|---|
 | `ZERION_API_KEY` | ✅ задан | содержимое `credentials/zerion-key.txt`; обновить: `npx wrangler secret put ZERION_API_KEY` (с env токеном) |
-| `GITHUB_DISPATCH_TOKEN` | ⬜ не задан (опционально) | GitHub PAT fine-grained с правом Actions: write на `leonidengel/investsite`; если задан — `/api/refresh` запускает `sync-portfolio.yml` мгновенно |
+| `GITHUB_DISPATCH_TOKEN` | ✅ задан (2026-12-19) | временно — OAuth-токен `gh` (`gh auth token`, scopes repo/workflow); лучше заменить на fine-grained PAT (Actions: write на `leonidengel/investsite`). Нужен для `workflow_dispatch` из крона воркера и `/api/refresh` |
 
 Посмотреть список: `npx wrangler secret list` (значения не показываются — это нормально).
 
@@ -121,8 +121,11 @@ credentials/
 | Файл | Триггер | Что делает |
 |---|---|---|
 | `deploy-worker.yml` | push в main, workflow_dispatch | `npx wrangler deploy` |
-| `sync-portfolio.yml` | cron `*/15 * * * *`, workflow_dispatch | `node scripts/sync-portfolio.mjs` |
-| `sync-pools.yml` | cron `17 * * * *`, push, workflow_dispatch | `node scripts/sync-pools.mjs` |
+| `sync-portfolio.yml` | workflow_dispatch (крон воркера/кнопка Refresh), cron `*/15 * * * *` | `node scripts/sync-portfolio.mjs` |
+| `sync-pools.yml` | workflow_dispatch (крон воркера), push, cron `17 * * * *` | `node scripts/sync-pools.mjs` |
+
+> GitHub `schedule` сильно задерживается, а после 60 дней без коммитов workflow
+> выключается (`disabled_inactivity`) — включить обратно: `gh workflow enable <file>`.
 
 ---
 
@@ -134,14 +137,15 @@ credentials/
 | Coinpaprika | `api.coinpaprika.com/v1/global` | fallback total mcap | ❌ 402 payment_required |
 | CoinLore | `api.coinlore.net/api/global/` | fallback total mcap | ✅ 200 |
 | Coinbase | `api.coinbase.com/v2/prices/...` | fallback BTC/ETH | ✅ 200 |
-| MOEX ISS | `http://iss.moex.com/iss/...` (**HTTP!**) | РФ-бумаги, USD/RUB | ✅ 200 (HTTPS ❌ 526) |
+| MOEX ISS | `http://iss.moex.com/iss/...` (**HTTP!**) | РФ-бумаги (RF-инструменты, Russian Stocks) | ✅ 200 (HTTPS ❌ 526) |
 | cbr-xml-daily.ru | `www.cbr-xml-daily.ru/daily_json.js` | курсы ЦБ РФ (USD/EUR/GBP) | ✅ 200 |
 | alternative.me | `api.alternative.me/fng/` | Fear & Greed | ✅ 200 |
 | DefiLlama | `yields.llama.fi/...` | пулы + chart APY | только GH Actions |
 | Aave V3 RPC | per-chain endpoints | Health Factor | GH Actions |
 
 > BestChange API **недоступен** публично (таймаут/геоблок). Пар USDT/RUB удалён
-> на большинстве бирж. USDT→₽ берём с CoinGecko (+ fallback MOEX USD/RUB по HTTP).
+> на большинстве бирж. USDT→₽ берём с CoinGecko. MOEX-курсы (USD/RUB) из `rates.js`
+> убраны (не нужны, лишние запросы).
 
 ---
 

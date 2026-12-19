@@ -15,16 +15,22 @@ _Обновлено: 2026-12-19._
 - **Внешний синк портфеля** (2026-12-19): `scripts/sync-portfolio.mjs` + `.github/workflows/sync-portfolio.yml`,
   cron `*/15`. Причина: с egress-IP Cloudflare Zerion отдаёт 429 (`freeorgip`), CoinGecko — 429.
   С IP GitHub Actions всё работает. Скрипт пишет `snapshot`, `rates`, `history`, `rf` в KV через REST API.
-  Воркер к Zerion больше не ходит; крон воркера только `ensureRF` (MOEX по HTTP).
+  Воркер к Zerion больше не ходит. Крон воркера (`*/15`) дёргает `sync-portfolio.yml`
+  и `sync-pools.yml` (если кэш пулов старше ~55 мин) через `workflow_dispatch`
+  (`GITHUB_DISPATCH_TOKEN`), плюс `ensureRF` (MOEX по HTTP) — потому что GitHub `schedule`
+  сильно задерживается.
 - **Горячие пулы**: https://portfolio.leonidengel.workers.dev/pools
   - LP-пары из watchlist (`src/config.js` → POOL_*_TOKENS), топ-50 в категориях
     best blue-chip / stable / fix, APY-окна 24ч/7–180 дней (DefiLlama chart).
   - Обновляет `scripts/sync-pools.mjs` (GitHub Actions `17 * * * *` / вручную) → KV.
-- **Курсы и рынок**: CoinGecko (+ fallback Coinbase, MOEX HTTP, CBR, CoinLore, alternative.me);
-  TTL 20 мин; `totalMcap` + круговой Fear & Greed в блоке Markets.
-- **РФ-инструменты (бэкенд)**: `/api/rf` (8 бумаг: SBER, GAZP, LKOH, YDEX, ROSN, ОФЗ 26207,
-  2xEQT, 2xOFZ); MOEX по HTTP; кэш KV `rf`. UI пока нет.
-- **Лендинг-заглушка**: https://lp.leonidengel.workers.dev (`lp/src/index.js`).
+- **Курсы и рынок**: CoinGecko (+ fallback Coinbase, CBR, CoinLore, alternative.me);
+  TTL 20 мин; `totalMcap` + круговой Fear & Greed в блоке Markets. MOEX-курсы (USD/RUB)
+  убраны из `rates.js` (не нужны, лишние запросы).
+- **РФ-инструменты (бэкенд + UI)**: `/api/rf` (8 бумаг: SBER, GAZP, LKOH, YDEX, ROSN, ОФЗ 26207,
+  2xEQT, 2xOFZ); MOEX по HTTP; кэш KV `rf`. UI — блок «Russian Instruments» на дашборде
+  (таблица по группам Stocks/Bonds/Funds: цена, 1D, капа / YTM+купон+погашение / 1M+1Y;
+  рендер в `DASHBOARD_JS2` → `rfHtml()`). Для облигаций добавлен `changePct` (`LASTCHANGEPRCNT`).
+- **Лендинг-заглушка**: https://lp.leonidengel.workers.dev (`lp/src/index.js`) — не развивается.
 - **CI/CD**: `deploy-worker.yml` (push→deploy), `sync-portfolio.yml`, `sync-pools.yml`;
   секреты GitHub: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ZERION_API_KEY`.
 - **Документация**: `about-project/` (актуальная), корневые README/STRUCTURE/PLANS, `HANDOFF.md` (секретный).
@@ -40,26 +46,16 @@ _Обновлено: 2026-12-19._
   fallback mcap — **CoinLore** (200).
 - **KV eventual consistency** — до ~60 сек после записи.
 - **DNS-блок `workers.dev`** на сети Mac — для проверок DoH + `--resolve`.
-- Деплой вручную — только с API-токеном (OAuth wrangler протух 2026-08-01).
-
-## Открытые задачи (в порядке)
-
-1. **UI для РФ-инструментов** — бэкенд `/api/rf` готов; показать акции/облигации/паи
-   (табличка/карточки) на сайте.
-2. **Лендинг** — наполнить контентом: о проекте, стратегия, ключевые цифры, контакты
-   (сейчас заглушка в `lp/src/index.js`).
-3. *(Опционально)* `GITHUB_DISPATCH_TOKEN` — fine-grained PAT (Actions: write) как
-   Worker-secret, чтобы кнопка Refresh запускала GH-синк мгновенно (код в `/api/refresh` готов).
-4. **Доступность без VPN (Beget)** — исследование проведено (см. `HANDOFF.md` §9):
-   бесплатный Beget подходит только как «витрина» (PHP/Python, без cron/SSH/Node,
-   исходящий только 80-й порт, SSL ненадёжен); браузер должен получать и HTML, и JSON
-   с Beget (иначе workers.dev DNS-блокируется в РФ). Варианты: A) push-мост из CI/Cloudflare
-   на Beget, B) весь синк в GH Actions + файлы на Beget по FTP, C) платный Beget (~165–420 ₽/мес).
+- **GitHub Actions `schedule`** задерживается (часы вместо минут), а после 60 дней без
+  коммитов GitHub выключает расписание (`disabled_inactivity`, так было с `Sync Pools`).
+  Поэтому синк дёргается из крона воркера (`GITHUB_DISPATCH_TOKEN` + `workflow_dispatch`).
+- Деплой вручную — только с API-токеном (OAuth wrangler протух 2026-08-01);
+  штатно — push в `main` → `deploy-worker.yml`.
 
 ## Памятка по деплою
 
 ```bash
-cd /Users/leonidengel/Downloads/projects/portfolio.engels
+cd /Users/leonidengel/Downloads/projects/portfolio
 
 # worker portfolio
 CLOUDFLARE_API_TOKEN="$(cat credentials/cloudflare-token.txt)" \

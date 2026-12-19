@@ -205,6 +205,42 @@ async function getSnapshot(env) {
   return { updatedAt: new Date().toISOString(), wallets: [], error: "snapshot not synced yet" };
 }
 
+// ---------- Триггер GitHub Actions (workflow_dispatch) ----------
+// GitHub schedule на free-тарифе сильно задерживается (часы вместо минут),
+// поэтому синк дёргает крон воркера (*/15 — у Cloudflare он точный).
+// Нужен Worker-secret GITHUB_DISPATCH_TOKEN (PAT с правом Actions: write).
+function dispatchWorkflow(env, file) {
+  if (!env.GITHUB_DISPATCH_TOKEN) return Promise.resolve(false);
+  return fetch(
+    `https://api.github.com/repos/leonidengel/investsite/actions/workflows/${file}/dispatches`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + env.GITHUB_DISPATCH_TOKEN,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "investsite-worker",
+      },
+      body: JSON.stringify({ ref: "main" }),
+    }
+  ).then((r) => {
+    if (!r.ok) console.log("dispatch", file, r.status);
+    return r.ok;
+  }).catch(() => false);
+}
+
+// Пулы: дёргаем GH-синк, если кэш старше ~55 мин (schedule у GitHub ненадёжен)
+const POOLS_TTL = 55 * 60 * 1000;
+async function ensurePools(env) {
+  try {
+    const raw = await env.DATA.get("poolsIndex");
+    if (raw) {
+      const age = Date.now() - new Date(JSON.parse(raw).updatedAt).getTime();
+      if (age < POOLS_TTL) return;
+    }
+  } catch (e) { /* нет/битый индекс — пробуем обновить */ }
+  await dispatchWorkflow(env, "sync-pools.yml");
+}
+
 // Фоновое обновление РФ (из waitUntil, чтобы не тормозить ответ)
 const RF_TTL = 60 * 60 * 1000;
 
@@ -248,10 +284,14 @@ function poolsFallback() {
 
 // ---------- Обработчики ----------
 export default {
-  async scheduled(_event, env) {
-    // Внимание: портфель и курсы обновляет внешний синк (scripts/sync-portfolio.mjs,
-    // GitHub Actions каждые 15 мин) — с IP Cloudflare Zerion отвечает 429.
-    // Здесь только РФ-watchlist (/api/rf): MOEX по HTTP воркеру доступен.
+  async scheduled(_event, env, ctx) {
+    // Портфель и курсы по-прежнему считает внешний синк (scripts/sync-portfolio.mjs,
+    // GitHub Actions) — с IP Cloudflare Zerion отвечает 429. Крон воркера (каждые
+    // 15 мин) только дёргает его workflow_dispatch'ем (GitHub schedule задерживается),
+    // пулы — если кэш устарел, и обновляет РФ-watchlist (MOEX по HTTP).
+    const bg = ctx && ctx.waitUntil ? ctx.waitUntil.bind(ctx) : (p) => p;
+    bg(dispatchWorkflow(env, "sync-portfolio.yml"));
+    bg(ensurePools(env));
     await ensureRF(env);
   },
 
@@ -264,20 +304,7 @@ export default {
         // Если задан GH-токен — просим GitHub Actions синкнуть прямо сейчас (опционально),
         // иначе просто отдаём текущий снапшот (свежесть — до 15 мин, крон синка).
         ctx.waitUntil(ensureRF(env));
-        if (env.GITHUB_DISPATCH_TOKEN) {
-          ctx.waitUntil(fetch(
-            "https://api.github.com/repos/leonidengel/investsite/actions/workflows/sync-portfolio.yml/dispatches",
-            {
-              method: "POST",
-              headers: {
-                Authorization: "Bearer " + env.GITHUB_DISPATCH_TOKEN,
-                Accept: "application/vnd.github+json",
-                "User-Agent": "investsite-worker",
-              },
-              body: JSON.stringify({ ref: "main" }),
-            }
-          ).catch(() => null));
-        }
+        ctx.waitUntil(dispatchWorkflow(env, "sync-portfolio.yml"));
         return json(await getSnapshot(env));
       }
       if (url.pathname === "/api/data") {

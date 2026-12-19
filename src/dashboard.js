@@ -115,6 +115,24 @@ export const DASHBOARD_HTML = `<!doctype html>
   .lp-sym { width:70px; font-weight:600; flex-shrink:0; }
   .loading { color:#8b93a7; padding:40px; text-align:center; }
   .err-msg { color:#dc2626; }
+  .rf-box { margin-top:16px; }
+  .rf-wrap { overflow-x:auto; }
+  .rf-tbl { width:100%; min-width:600px; border-collapse:collapse; font-size:13px; }
+  .rf-tbl th { text-align:left; color:#8b93a7; font-size:11px; text-transform:uppercase; letter-spacing:.5px;
+               padding:8px 8px 6px; border-bottom:1px solid #e4e8f0; white-space:nowrap; }
+  .rf-tbl td { padding:9px 8px; border-bottom:1px solid #f0f2f7; vertical-align:middle; }
+  .rf-tbl tr:last-child td { border-bottom:none; }
+  .rf-tbl .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .rf-tbl .rf-grp td { padding:12px 8px 4px; border-bottom:none; color:#66718a; font-size:11px; font-weight:700;
+                       text-transform:uppercase; letter-spacing:.5px; }
+  .rf-tick { font-weight:700; white-space:nowrap; }
+  .rf-nm { color:#5a6478; }
+  .rf-up { color:#0e9f6e; font-weight:600; }
+  .rf-down { color:#dc2626; font-weight:600; }
+  .rf-flat { color:#8b93a7; }
+  .rf-det { color:#66718a; font-size:12px; }
+  .rf-det b { color:#1b2433; font-weight:600; }
+  .rf-err { color:#dc2626; font-size:11px; }
 </style></head><body>
 <div class="wrap">
   <h1>📊 Invest Portfolio</h1>
@@ -123,6 +141,7 @@ export const DASHBOARD_HTML = `<!doctype html>
     <a class="refresh" href="/pools">🔥 Hot Pools</a></div>
   <div id="warn" class="warn" style="display:none"></div>
   <div class="cards" id="cards"><div class="spinner"></div><div class="loading-txt">Loading portfolios…</div></div>
+  <div id="rfWrap" class="rf-box"></div>
 </div>
 <script src="/dash.js"></script>
 <script src="/dash2.js"></script>
@@ -632,9 +651,78 @@ function manualHtml() {
   };
 }
 
+// --- РФ-инструменты (watchlist MOEX, /api/rf) ---
+var RF_GROUPS = [["stocks", "Stocks"], ["bonds", "Bonds"], ["pifs", "Funds (iNAV)"]];
+function rfBig(v) {
+  if (v == null || isNaN(v)) return "—";
+  if (v >= 1e12) return "₽" + (v / 1e12).toFixed(2) + "T";
+  if (v >= 1e9) return "₽" + (v / 1e9).toFixed(1) + "B";
+  if (v >= 1e6) return "₽" + (v / 1e6).toFixed(1) + "M";
+  return "₽" + Math.round(v);
+}
+function rfChg(v) {
+  if (v == null || isNaN(v)) return '<span class="rf-flat">—</span>';
+  var up = v >= 0;
+  return '<span class="' + (up ? "rf-up" : "rf-down") + '">' + (up ? "▲" : "▼") + " " + Math.abs(v).toFixed(2) + "%</span>";
+}
+function rfPrice(it) {
+  if (it.error) return "—";
+  if (it.klass === "bonds") {
+    return it.last != null ? Number(it.last).toLocaleString("en-US", { maximumFractionDigits: 3 }) + "%" : "—";
+  }
+  var p = it.last != null ? it.last : it.klass === "pifs" ? it.currentValue : it.prev;
+  return p != null ? Number(p).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ₽" : "—";
+}
+function rfDet(it) {
+  if (it.error) return '<span class="rf-err">' + esc(it.error) + "</span>";
+  if (it.klass === "stocks") return it.cap ? "Cap " + rfBig(it.cap) : "";
+  if (it.klass === "bonds") {
+    var b = [];
+    if (it.yield != null) b.push("YTM <b>" + Number(it.yield).toFixed(2) + "%</b>");
+    if (it.coupon != null) b.push("Coupon " + Number(it.coupon).toFixed(2) + " ₽");
+    if (it.matDate) b.push(String(it.matDate).split("-").reverse().join("."));
+    return b.join(" · ");
+  }
+  var p = [];
+  if (it.monthPct != null) p.push("1M " + rfChg(it.monthPct));
+  if (it.yearPct != null) p.push("1Y " + rfChg(it.yearPct));
+  return p.join(" · ");
+}
+function rfRow(it) {
+  return '<tr><td class="rf-tick">' + esc(it.secid || "?") + "</td>" +
+    '<td class="rf-nm">' + esc(it.name || "") + "</td>" +
+    '<td class="num">' + rfPrice(it) + "</td>" +
+    '<td class="num">' + rfChg(it.changePct) + "</td>" +
+    '<td class="rf-det">' + rfDet(it) + "</td></tr>";
+}
+function rfHtml() {
+  var box = document.getElementById("rfWrap");
+  if (!box) return;
+  fetch("/api/rf")
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var items = (d && d.items) || [];
+      if (!items.length) { box.innerHTML = ""; return; }
+      var body = "";
+      RF_GROUPS.forEach(function (g) {
+        var list = items.filter(function (it) { return it.klass === g[0]; });
+        if (!list.length) return;
+        body += '<tr class="rf-grp"><td colspan="5">' + g[1] + " · " + list.length + "</td></tr>";
+        body += list.map(rfRow).join("");
+      });
+      box.innerHTML = '<div class="card comb"><div class="head"><b>🇷🇺 Russian Instruments</b> ' +
+        '<span class="ok">MOEX</span><span class="time">updated ' + timeAgo(d.updatedAt) + "</span></div>" +
+        '<div class="rf-wrap" style="margin-top:6px"><table class="rf-tbl"><thead><tr>' +
+        '<th>Ticker</th><th>Name</th><th class="num">Price</th><th class="num">1D</th><th>Details</th>' +
+        "</tr></thead><tbody>" + body + "</tbody></table></div></div>";
+    })
+    .catch(function () { box.innerHTML = ""; });
+}
+
 // Контейнеры (история, карточка Russian Stocks) создаёт render() из /dash.js
 // ПОСЛЕ fetch /api/data — поэтому ждём их появления поллингом (раз в 300мс).
 function startDash2() {
+  rfHtml();
   var n = 0, histDone = false, manDone = false, mcapDone = false;
   var iv = setInterval(function () {
     n++;
