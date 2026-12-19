@@ -8,5 +8,6 @@ node_modules/
 
 # Секреты и доступы — НЕ пушим в репозиторий!
 credentials/
+HANDOFF.md
 *.local
 .shots-*
