@@ -1,4 +1,4 @@
-import { WALLETS, STABLECOIN_SYMBOLS } from "./config.js";
+import { WALLETS, STABLECOIN_SYMBOLS, RF_WALLET } from "./config.js";
 import { refreshRF, getRF, rfWalletSnapshot } from "./rf.js";
 import { getRates } from "./rates.js";
 import { DASHBOARD_HTML, DASHBOARD_JS, DASHBOARD_JS2, DASHBOARD_JS3 } from "./dashboard.js";
@@ -242,6 +242,9 @@ async function updateSnapshotRF(env) {
       });
     }
     const totalUsd = totalRub / rate;
+    w.name = RF_WALLET.name;
+    w.address = RF_WALLET.address;
+    w.sources = RF_WALLET.sources;
     w.positions = positions;
     w.portfolio = { ...(w.portfolio || {}), total: totalRub, totalUsd };
     w.categories = { stable: totalRub, crypto: 0, defi: 0, borrowed: 0 };
