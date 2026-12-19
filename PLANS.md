@@ -7,11 +7,15 @@ _Обновлено: 2026-12-19._
 - **Дашборд портфеля**: https://portfolio.leonidengel.workers.dev
   - Zerion API (ключ в `credentials/zerion-key.txt`); кошельки в `src/config.js` → WALLETS:
     Rabby (`0x8d95…`), Tangem (`0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb`, изменён 2026-11-04),
-    Russian Stocks (MOEX, 20 паёв AKMMA, ₽).
+    Other assets (AKMMA на MOEX, 20 паёв + ручные активы, ₽; бывший Russian Stocks).
   - Общий donut сверху (нетто: DeFi за вычетом долга), активы, курсы, F&G, история, DeBank/Krystal.
   - Рендер в браузере: worker отдаёт статичную оболочку (`src/dashboard.js` → `/dash.js`, `/dash2.js`),
     браузер тянет `/api/data`, `/api/rates`, `/api/history` из KV.
-  - Ручные активы в Russian Stocks: ➕ Add asset / ✕ удалить (KV `manual`, `/api/manual`).
+  - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
+    (KV `manual`, `/api/manual`; `updateSnapshotRF` сразу обновляет снапшот).
+- **Full Portfolio** (нижний блок в паре с Russian Instruments): стоимость портфеля, изменение и
+  график за 1D/7D/30D (`/api/history` прореживается до ≤200 точек); история теперь пишет `mcap`
+  (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`).
 - **Внешний синк портфеля** (2026-12-19): `scripts/sync-portfolio.mjs` + `.github/workflows/sync-portfolio.yml`,
   cron `*/15`. Причина: с egress-IP Cloudflare Zerion отдаёт 429 (`freeorgip`), CoinGecko — 429.
   С IP GitHub Actions всё работает. Скрипт пишет `snapshot`, `rates`, `history`, `rf` в KV через REST API.
@@ -29,7 +33,8 @@ _Обновлено: 2026-12-19._
 - **РФ-инструменты (бэкенд + UI)**: `/api/rf` (8 бумаг: SBER, GAZP, LKOH, YDEX, ROSN, ОФЗ 26207,
   2xEQT, 2xOFZ); MOEX по HTTP; кэш KV `rf`. UI — блок «Russian Instruments» на дашборде
   (таблица по группам Stocks/Bonds/Funds: цена, 1D, капа / YTM+купон+погашение / 1M+1Y;
-  рендер в `DASHBOARD_JS2` → `rfHtml()`). Для облигаций добавлен `changePct` (`LASTCHANGEPRCNT`).
+  рендер в `DASHBOARD_JS3` → `rfHtml()`; блок в нижней сетке рядом с Full Portfolio).
+  Для облигаций добавлен `changePct` (`LASTCHANGEPRCNT`).
 - **Лендинг-заглушка**: https://lp.leonidengel.workers.dev (`lp/src/index.js`) — не развивается.
 - **CI/CD**: `deploy-worker.yml` (push→deploy), `sync-portfolio.yml`, `sync-pools.yml`;
   секреты GitHub: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ZERION_API_KEY`.

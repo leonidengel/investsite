@@ -20,11 +20,11 @@ export const WALLETS = [
   },
 ];
 
-// Синтетический кошелёк с российскими инструментами (MOEX, цена пая INAV).
-// «Russian Stocks» держит 20 паёв фонда АКММ (Альфа Капитал Денежный рынок).
+// Синтетический кошелёк «Other assets»: 20 паёв АКММ (MOEX, цена пая INAV)
+// + ручные активы (название + стоимость в ₽), которые добавляются через UI.
 export const RF_WALLET = {
   id: "wallet-c",
-  name: "Russian Stocks",
+  name: "Other assets",
   address: "MOEX · AKMMA",
   sources: [{ name: "MOEX", url: "https://www.moex.com/ru/issue.aspx?board=INAV&code=AKMMA" }],
   holdings: [{ secid: "AKMMA", klass: "pifs", name: "АКММ · Альфа Денежный рынок", units: 20 }],

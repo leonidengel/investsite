@@ -130,7 +130,7 @@ export async function getRF(env) {
   return refreshRF(env);
 }
 
-// ---------- Синтетический кошелёк «Russian Stocks» ----------
+// ---------- Синтетический кошелёк «Other assets» ----------
 // Всё в рублях: цены MOEX INAV × количество паёв. В доллары НЕ переводим —
 // карточка показывает ₽. Для общего donut (в USD) клиент конвертирует через
 // поле valueUsd (курс USDT→₽ берём из rates.js — один источник с верхним блоком).
@@ -161,24 +161,27 @@ export async function rfWalletSnapshot(env) {
       pool: null,
     });
   });
-  // Ручные активы (KV manual): золото, наличные, вклады — как позиции Russian Stocks
+  // Ручные активы (KV manual): [{id, name, value}] — название + стоимость в ₽
+  // (старый формат {units, priceRub} тоже поддерживаем)
   try {
     const raw = await env.DATA.get("manual");
     const manual = raw ? JSON.parse(raw) : [];
     for (const m of manual) {
-      const valueRub = (Number(m.units) || 0) * (Number(m.priceRub) || 0);
+      const valueRub = m.value != null ? Number(m.value) : (Number(m.units) || 0) * (Number(m.priceRub) || 0);
+      if (!(valueRub > 0)) continue;
       totalRub += valueRub;
+      const nm = String(m.name || m.symbol || "?");
       positions.push({
         value: valueRub,
         valueUsd: valueRub / rate,
-        symbol: String(m.symbol || "?"),
-        name: String(m.name || m.symbol || "?"),
+        symbol: nm,
+        name: nm,
         icon: "",
-        chain: "manual",
+        chain: "",
         type: "wallet",
         cat: "crypto", // ручные активы — не стейблы (может быть золото/вклад)
         protocol: "Manual",
-        amount: Number(m.units) || null,
+        amount: null,
         manualId: m.id,
         pool: null,
       });

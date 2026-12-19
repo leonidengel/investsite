@@ -2,7 +2,7 @@
 
 Сайт-дашборд инвест-портфеля на Cloudflare Workers (бесплатный тариф).
 Показывает в реальном времени портфели двух крипто-кошельков (Rabby, Tangem) + синтетический
-кошелёк «Russian Stocks» (MOEX) + страницу «Горячие пулы» + лендинг-заглушку.
+кошелёк «Other assets» (AKMMA на MOEX + ручные активы) + страницу «Горячие пулы» + лендинг-заглушку.
 
 **Деплой:** Cloudflare Workers · **Репозиторий:** https://github.com/leonidengel/investsite (публичный)
 
@@ -26,7 +26,7 @@
   бесплатного тарифа: 10 мс CPU/запрос и ~18.9 KB на ответ.
 - **Внешние синки в GitHub Actions** (тяжёлая работа и API, режущие IP Cloudflare):
   - `scripts/sync-portfolio.mjs` (`*/15`, триггерит крон воркера): Zerion (портфели 2 кошельков) +
-    Russian Stocks (MOEX) + ручные активы + история стоимости + курсы → KV.
+    Other assets (AKMMA MOEX + ручные) + история стоимости + курсы → KV.
   - `scripts/sync-pools.mjs` (раз в час, триггерит крон воркера): дамп DefiLlama (10.9 MB) →
     классификация пулов → средние APY → HTML/JSON в KV.
 - **Крон Worker'а** (`*/15`): дёргает `sync-portfolio.yml` (`workflow_dispatch` по секрету
@@ -38,6 +38,9 @@
   «Russian Trusted Sub CA» Cloudflare не доверяет → 526).
 - **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
   Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
+- **Нижний блок дашборда:** две колонки — `Russian Instruments` (watchlist MOEX, `/api/rf`) и
+  `Full Portfolio` (стоимость портфеля, изменение и график за 1D/7D/30D из `/api/history`;
+  история прореживается до ≤200 точек на ответ).
 
 ---
 
@@ -46,8 +49,8 @@
 - **Rabby wallet**: `0x8d957ca626df9280dc0662f39fc76d4f250ae2f1` — источники: DeBank, Krystal
 - **Tangem wallet**: `0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb` — источник: DeBank
   (адрес изменён 2026-11-04; старый `0x374d…577b` больше не отслеживается)
-- **Russian Stocks**: синтетический кошелёк — MOEX, 20 паёв АКММ (Альфа Денежный рынок), всё в ₽.
-  В карточке — кнопка ➕ Add asset (ручные активы: золото/наличные/вклады) и ✕ для удаления.
+- **Other assets** (бывший Russian Stocks): синтетический кошелёк в ₽ — 20 паёв АКММ (MOEX) +
+  ручные активы (название + стоимость ₽). В карточке — ➕ Add asset и ✕ для удаления.
 
 ---
 

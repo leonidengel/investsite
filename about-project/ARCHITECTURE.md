@@ -12,10 +12,11 @@
 
 Веб-дашборд инвест-портфеля на **Cloudflare Workers (бесплатный тариф)**. Показывает:
 
-- **Дашборд** (`/`): общий donut по 3 кошелькам (Rabby, Tangem + Russian Stocks),
+- **Дашборд** (`/`): общий donut по 3 кошелькам (Rabby, Tangem + Other assets),
   курсы валют/индекс страха и жадности, история стоимости портфеля, карточки
-  позиций с APR/Health Factor, блок **Russian Instruments** (watchlist MOEX, `/api/rf`:
-  акции/ОФЗ/паи, рендер в `/dash2.js` → `rfHtml()`).
+  позиций с APR/Health Factor. Внизу — две колонки: **Russian Instruments**
+  (watchlist MOEX, `/api/rf`: акции/ОФЗ/паи, рендер в `/dash3.js` → `rfHtml()`)
+  и **Full Portfolio** (стоимость, изменение, график 1D/7D/30D → `fpHtml()`).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
 
@@ -46,12 +47,12 @@
 portfolio/
 ├── wrangler.toml                ← Worker «portfolio»: main=src/index.js, cron */15, KV DATA
 ├── src/
-│   ├── index.js                 ← точка входа Worker'а: роуты, refreshAll, ensureRF, dispatchWorkflow, getSnapshot
-│   ├── dashboard.js             ← DASHBOARD_HTML + DASHBOARD_JS + DASHBOARD_JS2
-│   │                              (оболочка дашборда + клиентский JS в 2 файлах)
+  │   ├── index.js                 ← точка входа Worker'а: роуты, refreshAll, ensureRF, dispatchWorkflow, getSnapshot
+│   ├── dashboard.js             ← DASHBOARD_HTML + DASHBOARD_JS + DASHBOARD_JS2 + DASHBOARD_JS3
+│   │                              (оболочка дашборда + клиентский JS в 3 файлах)
 │   ├── config.js                ← Кошельки, РФ-watchlist, токены пулов, палитра
 │   ├── rates.js                 ← Курсы валют (CoinGecko/Coinbase/ЦБ) + F&G + mcap
-│   ├── rf.js                    ← РФ-инструменты (MOEX ISS по HTTP) + кошелёк Russian Stocks
+│   ├── rf.js                    ← РФ-инструменты (MOEX ISS по HTTP) + кошелёк Other assets
 │   └── pools.js                 ← Логика пулов: классификация, средние APY, рендер
 ├── scripts/
 │   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк: Zerion + РФ + ручные + история + курсы → KV
@@ -111,13 +112,14 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 20000 → 19139 обрезанный. **Считать надо в байтах (UTF-8), а не символах** —
 значки ₿/₽/→/Ξ весят 2–3 байта, и строка в 19000 символов может оказаться 19400 байт.
 
-Поэтому клиентский код дашборда разбит на **два файла**:
+Поэтому клиентский код дашборда разбит на **три файла**:
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~8.5 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~10.4 KB | разметка + CSS |
 | `/dash.js` | ~17.8 KB | основная логика рендера |
-| `/dash2.js` | ~10.8 KB | курсы, donut/legend, история, ручные активы |
+| `/dash2.js` | ~9.8 KB | курсы, donut/legend, история, ручные активы |
+| `/dash3.js` | ~7.8 KB | Russian Instruments + Full Portfolio (график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной
@@ -136,6 +138,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 Браузер → GET /                → HTML-оболочка (статика из dashboard.js)
 Браузер → GET /dash.js         → DASHBOARD_JS (статика)
 Браузер → GET /dash2.js        → DASHBOARD_JS2 (статика)
+Браузер → GET /dash3.js        → DASHBOARD_JS3 (RF-таблица + Full Portfolio)
 Браузер → GET /api/data        → snapshot из KV (портфели)
 Браузер → GET /api/rates       → курсы из KV
 Браузер → GET /api/history     → история стоимости из KV
@@ -219,12 +222,14 @@ GET /api/refresh:
 |---|---|---|
 | **Rabby wallet** | `0x8d957ca626df9280dc0662f39fc76d4f250ae2f1` (Zerion) | USD |
 | **Tangem wallet** | `0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb` (Zerion; изменён 2026-11-04, старый `0x374d…577b` не используется) | USD |
-| **Russian Stocks** | синтетический (MOEX), 20 паёв АКММ | **RUB** |
+| **Other assets** (бывший Russian Stocks) | синтетический (MOEX), 20 паёв АКММ + ручные активы | **RUB** |
 
-Russian Stocks — **не блокчейн**, считается в `rfWalletSnapshot()`:
+Other assets — **не блокчейн**, считается в `rfWalletSnapshot()`:
 - AKMMA: цена пая INAV × 20 → ₽ (показывается в рублях)
-- Ручные активы (золото/наличные, добавляются через ➕ Add asset, удаляются через ✕ в строке):
-  units × priceRub → ₽. Хранятся в KV `manual`.
+- Ручные активы (золото/наличные/вклады; ➕ Add asset — название + стоимость ₽, удаление ✕):
+  хранятся в KV `manual` как `[{id, name, value}]`; старый формат `{units, priceRub}` поддерживается.
+- После POST/DELETE `/api/manual` функция `updateSnapshotRF()` сразу пересобирает wallet-c
+  в `snapshot` (не дожидаясь GH-синка).
 - Для общего donut (в USD) конвертируется через курс USDT→₽ (`valueUsd`, `categoriesUsd`).
 
 ### Нетто-донат (важная логика!)
@@ -262,7 +267,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `rates` | sync-portfolio.mjs (fallback — воркер при TTL>20м) | курсы + F&G + mcap (TTL 20 мин) |
 | `rf` | ensureRF (воркер, крон) / sync-portfolio | РФ-инструменты watchlist |
 | `history` | sync-portfolio.mjs | массив `{t, total, mcap}[]`, cap 4000 точек |
-| `manual` | `/api/manual` POST/DELETE | ручные активы Russian Stocks |
+| `manual` | `/api/manual` POST/DELETE | ручные активы Other assets: `[{id, name, value}]` |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
 | `poolsIndex` | sync-pools.mjs | `{updatedAt, cats:[...]}` для `/api/pools` |
 | `poolsJson:blueChip` | sync-pools.mjs | JSON категории для `/api/pools?cat=` |
@@ -282,17 +287,17 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Метод + путь | Что делает |
 |---|---|
 | `GET /` | HTML-оболочка дашборда |
-| `GET /dash.js`, `/dash2.js` | клиентский JS |
+| `GET /dash.js`, `/dash2.js`, `/dash3.js` | клиентский JS (основной / курсы+история+ручные / RF+Full Portfolio) |
 | `GET /pools` | HTML-оболочка пулов (из KV `poolsHtml`) |
 | `GET /api/data` | snapshot портфелей |
 | `GET /api/rates` | курсы + F&G + mcap |
-| `GET /api/history?days=7` | история стоимости (точки `{t,total,mcap}`) |
+| `GET /api/history?days=7` | история стоимости (точки `{t,total,mcap}`; окна прореживаются до ≤200 точек) |
 | `GET /api/pools` | индекс категорий `{updatedAt, cats}` |
 | `GET /api/pools?cat=blueChip` | пулы одной категории |
 | `GET /api/defirates?q=Сеть~проект~символ,...` | APR/TVL позиций |
 | `GET /api/rf?class=stocks` | РФ-инструменты (опционально по классу) |
 | `GET /api/manual` | список ручных активов |
-| `POST /api/manual` | добавить `{symbol,name,units,priceRub}` |
+| `POST /api/manual` | добавить `{name, value}` (₽; старый `{symbol,name,units,priceRub}` тоже принимается) |
 | `DELETE /api/manual?id=` | удалить ручной актив |
 | `GET /api/refresh` | вернуть текущий snapshot из KV (+ опц. dispatch GH-синка; ensureRF в фоне) |
 
@@ -303,7 +308,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Источник | Что берём | Статус с IP Cloudflare Worker'а | Статус с Mac / GH Actions | Нюанс |
 |---|---|---|---|---|
 | **Zerion** (ключ) | портфели кошельков | ❌ **429** `Too many free organizations` (лимит `freeorgip`) | ✅ 200 | поэтому синк в GH Actions; воркер к Zerion не ходит |
-| **MOEX ISS** | РФ-бумаги (RF-инструменты, Russian Stocks) | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | только `src/rf.js`, `http://iss.moex.com/iss`; USD/RUB-курсы из rates.js убраны |
+| **MOEX ISS** | РФ-бумаги (RF-инструменты, AKMMA в Other assets) | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | только `src/rf.js`, `http://iss.moex.com/iss`; USD/RUB-курсы из rates.js убраны |
 | **CoinGecko** | BTC/ETH/USDT/USDC, total mcap | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
@@ -356,7 +361,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 4. **Нетто-донат.** Долг вычитается из DeFi, чтобы верхняя сумма = донату.
    Долг показывается отдельно, не «прячется».
 
-5. **Мультивалютность.** Russian Stocks в ₽, остальное в USD. Для donut всё
+5. **Мультивалютность.** Other assets в ₽, остальное в USD. Для donut всё
    приводится к USD через единый курс USDT→₽ (один источник, чтобы не было расхождений).
 
 6. **Деградация, не падение.** Все внешние вызовы — с ретраями и fallback-источниками.

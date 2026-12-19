@@ -1,15 +1,16 @@
 import { WALLETS, STABLECOIN_SYMBOLS } from "./config.js";
 import { refreshRF, getRF, rfWalletSnapshot } from "./rf.js";
 import { getRates } from "./rates.js";
-import { DASHBOARD_HTML, DASHBOARD_JS, DASHBOARD_JS2 } from "./dashboard.js";
+import { DASHBOARD_HTML, DASHBOARD_JS, DASHBOARD_JS2, DASHBOARD_JS3 } from "./dashboard.js";
 
 const KV_KEY = "snapshot";
 // Ключи KV для страницы «Горячие пулы» (готовые строки, рендерит скрипт sync-pools)
 const KV_POOLS_HTML = "poolsHtml";
 const KV_POOLS_JSON = "poolsJson";
 const KV_RATES = "defiRates"; // APR/TVL по протоколам (строит sync-pools.mjs из дампа DefiLlama)
+const KV_RATES_CACHE = "rates"; // курсы + F&G + mcap (пишет sync-portfolio.mjs)
 const KV_HISTORY = "history"; // временной ряд стоимости портфеля {t, total}[] (крон каждые 15 мин)
-const KV_MANUAL = "manual";    // ручные активы (Russian Stocks): [{id, symbol, name, units, priceRub}]
+const KV_MANUAL = "manual";    // ручные активы (Other assets): [{id, name, value}] — стоимость в ₽
 const HISTORY_CAP = 4000;      // ~41 день по 96 точек/сутки — хватает на 30 дней
 
 // ---------- Zerion API ----------
@@ -158,7 +159,7 @@ export async function refreshAll(env) {
     wallets.push(await rfWalletSnapshot(env));
   } catch (e) {
     wallets.push({
-      id: "wallet-c", name: "Russian Stocks", address: "MOEX", sources: [],
+      id: "wallet-c", name: "Other assets", address: "MOEX", sources: [],
       ok: false, error: String(e.message || e), portfolio: null, positions: [],
       categories: { stable: 0, crypto: 0, defi: 0, borrowed: 0 }, health: null,
       posError: null, checkedAt: new Date().toISOString(),
@@ -183,7 +184,7 @@ async function saveHistoryPoint(env, wallets) {
     // чтобы не дёргать CoinGecko лишним запросом
     let mcap = null;
     try {
-      const rr = await env.DATA.get(KV_RATES);
+      const rr = await env.DATA.get(KV_RATES_CACHE);
       if (rr) mcap = JSON.parse(rr).totalMcap ?? null;
     } catch (e) {}
     const raw = await env.DATA.get(KV_HISTORY);
@@ -203,6 +204,55 @@ async function getSnapshot(env) {
   // Снапшот строит внешний синк (GH Actions). Воркер сам к Zerion не ходит:
   // с общего egress-IP Cloudflare он получает 429 и испортил бы снапшот ошибками.
   return { updatedAt: new Date().toISOString(), wallets: [], error: "snapshot not synced yet" };
+}
+
+// Пересобирает кошелёк «Other assets» в снапшоте из KV manual сразу после add/del
+// (не дожидаясь GH-синка). Не-ручные позиции (AKMMA) берём из текущего снапшота.
+async function updateSnapshotRF(env) {
+  try {
+    const raw = await env.DATA.get(KV_KEY);
+    if (!raw) return;
+    const snap = JSON.parse(raw);
+    const w = (snap.wallets || []).find((x) => x.id === "wallet-c");
+    if (!w) return;
+    const base = (w.positions || []).filter((p) => !p.manualId);
+    let rate = w.portfolio && w.portfolio.total && w.portfolio.totalUsd
+      ? w.portfolio.total / w.portfolio.totalUsd : 0;
+    if (!(rate > 0)) {
+      try {
+        const rr = await env.DATA.get(KV_RATES_CACHE);
+        if (rr) rate = JSON.parse(rr).usdtRub || 0;
+      } catch (e) {}
+    }
+    if (!(rate > 0)) rate = 90;
+    const rawM = await env.DATA.get(KV_MANUAL);
+    const manual = rawM ? JSON.parse(rawM) : [];
+    const positions = base.slice();
+    let totalRub = 0;
+    for (const p of base) totalRub += Number(p.value) || 0;
+    for (const m of manual) {
+      const valueRub = m.value != null ? Number(m.value) : (Number(m.units) || 0) * (Number(m.priceRub) || 0);
+      if (!(valueRub > 0)) continue;
+      totalRub += valueRub;
+      const nm = String(m.name || m.symbol || "?");
+      positions.push({
+        value: valueRub, valueUsd: valueRub / rate, symbol: nm, name: nm, icon: "",
+        chain: "", type: "wallet", cat: "crypto", protocol: "Manual", amount: null,
+        manualId: m.id, pool: null,
+      });
+    }
+    const totalUsd = totalRub / rate;
+    w.positions = positions;
+    w.portfolio = { ...(w.portfolio || {}), total: totalRub, totalUsd };
+    w.categories = { stable: totalRub, crypto: 0, defi: 0, borrowed: 0 };
+    w.categoriesUsd = { stable: totalUsd, crypto: 0, defi: 0, borrowed: 0 };
+    w.ok = true;
+    w.error = null;
+    w.checkedAt = new Date().toISOString();
+    await env.DATA.put(KV_KEY, JSON.stringify(snap));
+  } catch (e) {
+    console.log("updateSnapshotRF:", e.message);
+  }
 }
 
 // ---------- Триггер GitHub Actions (workflow_dispatch) ----------
@@ -304,7 +354,7 @@ export default {
 
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const json = (o) => Response.json(o);
+    const json = (o, init) => Response.json(o, init);
     try {
       if (url.pathname === "/api/refresh") {
         // Портфель синкает CI, воркер наружу к Zerion не ходит.
@@ -372,20 +422,25 @@ export default {
         }
         if (request.method === "POST") {
           const body = await request.json().catch(() => null);
-          if (!body || !body.symbol || body.units == null || body.priceRub == null) {
-            return json({ error: "нужны symbol, units, priceRub" }, { status: 400 });
+          // Основной формат: {name, value} (стоимость в ₽); старый {symbol,name,units,priceRub} тоже принимаем
+          let value = body ? Number(body.value) : NaN;
+          if (!(value > 0) && body && body.units != null && body.priceRub != null) {
+            value = Number(body.units) * Number(body.priceRub);
+          }
+          const name = String((body && (body.name || body.symbol)) || "").trim();
+          if (!name || !(value > 0)) {
+            return json({ error: "нужны name и value (> 0)" }, { status: 400 });
           }
           const raw = await env.DATA.get(KV_MANUAL);
           const list = raw ? JSON.parse(raw) : [];
           const item = {
             id: Math.random().toString(36).slice(2, 10),
-            symbol: String(body.symbol).toUpperCase(),
-            name: String(body.name || body.symbol),
-            units: Number(body.units),
-            priceRub: Number(body.priceRub),
+            name,
+            value: Math.round(value * 100) / 100,
           };
           list.push(item);
           await env.DATA.put(KV_MANUAL, JSON.stringify(list));
+          await updateSnapshotRF(env); // сразу показать актив в снапшоте (не ждать GH-синк)
           return json({ ok: true, item });
         }
         if (request.method === "DELETE") {
@@ -394,6 +449,7 @@ export default {
           const raw = await env.DATA.get(KV_MANUAL);
           const list = raw ? JSON.parse(raw) : [];
           await env.DATA.put(KV_MANUAL, JSON.stringify(list.filter((x) => x.id !== id)));
+          await updateSnapshotRF(env);
           return json({ ok: true });
         }
         return json({ error: "method" }, { status: 405 });
@@ -402,10 +458,20 @@ export default {
         const raw = await env.DATA.get(KV_HISTORY);
         if (!raw) return json([]);
         const hist = JSON.parse(raw);
-        // Последние 700 точек (~7 дней) — график, без раздувания ответа
         const days = Number(url.searchParams.get("days") || 7);
         const perDay = 96; // 15-минутные точки
-        return json(hist.slice(-Math.min(hist.length, days * perDay)));
+        let out = hist.slice(-Math.min(hist.length, days * perDay));
+        // Прореживаем большие окна (<= 200 точек): лёгкий ответ и быстрый SVG.
+        // Крайние точки сохраняем, чтобы период/изменение не искажались.
+        const MAX_POINTS = 200;
+        if (out.length > MAX_POINTS) {
+          const step = Math.ceil(out.length / MAX_POINTS);
+          const thin = [];
+          for (let i = 0; i < out.length; i += step) thin.push(out[i]);
+          if (thin[thin.length - 1] !== out[out.length - 1]) thin.push(out[out.length - 1]);
+          out = thin;
+        }
+        return json(out);
       }
       if (url.pathname === "/api/rf") {
         const rf = await getRF(env);
@@ -433,6 +499,12 @@ export default {
         // Доп. клиентский код (график истории + ручные активы) — чтобы /dash.js
         // не превысил лимит ответа бесплатного тарифа (~19.5KB)
         return new Response(DASHBOARD_JS2, {
+          headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache" },
+        });
+      }
+      if (url.pathname === "/dash3.js") {
+        // Нижний блок: Russian Instruments + Full Portfolio
+        return new Response(DASHBOARD_JS3, {
           headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache" },
         });
       }

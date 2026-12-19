@@ -53,7 +53,9 @@ node scripts/sync-pools.mjs
 |---|---|
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
 | Изменить РФ-паи/акции | `src/config.js` → `RF_WALLET.holdings`, `RF_WATCHLIST` |
-| UI РФ-инструментов (watchlist) | `src/dashboard.js` → `DASHBOARD_JS2` → `rfHtml()` (данные `/api/rf`) |
+| UI РФ-инструментов (watchlist) | `src/dashboard.js` → `DASHBOARD_JS3` → `rfHtml()` (данные `/api/rf`) |
+| Full Portfolio (обзор + график) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=`) |
+| Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()`; API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
 | Порог TVL пулов | `src/pools.js` → `const MIN_TVL` (сейчас 40 000) |
 | Сколько пулов в категории | `src/pools.js` → `const TOP_N` (сейчас 50) |
@@ -87,12 +89,13 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-19): HTML 8525, dash.js 17825 (запас 1055 — **осторожно!**), dash2.js 10848.
+Текущие (2026-12-19): HTML 10368, dash.js 17825 (запас 1055 — **осторожно!**),
+dash2.js 9785, dash3.js 7838 — всё ок.
 
-**Если превысил:** переноси код в `DASHBOARD_JS2` (он грузится отдельным
-`/dash2.js`). См. как уже сделано: `ratesHtml`, `donut`, `legend`, `histHtml`,
-`manualHtml` живут в JS2 и вызываются из render в JS1 (JS2 грузится в `<head>`
-сразу после JS1, поэтому к моменту `render()` после fetch функции уже доступны).
+**Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
+`DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
+JS2 — курсы/donut/historia/ручные активы; JS3 — нижний блок (RF-таблица + Full Portfolio
++ старт поллинга `startDash2()`).
 
 ### 3.2. Шаблонные литералы: экранирование бэкслешей
 
@@ -143,7 +146,7 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
 - Портфель/курсы/историю синкает **GitHub Actions** (`scripts/sync-portfolio.mjs`),
   запуск — `workflow_dispatch` из крона воркера (`GITHUB_DISPATCH_TOKEN`).
 - Воркер к Zerion **не ходит** (и не должен — иначе 429 и испорченный снапшот).
-- MOEX (только `src/rf.js`, РФ-инструменты + Russian Stocks) — **всегда по HTTP**
+- MOEX (только `src/rf.js`, РФ-инструменты + AKMMA в Other assets) — **всегда по HTTP**
   (`http://iss.moex.com/iss`). MOEX-курсы (USD/RUB) из `rates.js` убраны (не нужны).
 - Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), CBR, F&G.
 
@@ -232,13 +235,14 @@ jsdom **не входит** в проект (нет package.json/deps). Став
 mkdir -p /tmp/jsdom-test && cd /tmp/jsdom-test && npm init -y && npm install jsdom
 ```
 
-Тест дашборда (подключаем оба скрипта, стабаем fetch):
+Тест дашборда (подключаем все три скрипта, стабаем fetch):
 ```js
 const { JSDOM } = require("/tmp/jsdom-test/node_modules/jsdom");
 const mod = await import("file:///.../src/dashboard.js?t=" + Date.now());
 let html = mod.DASHBOARD_HTML
   .replace('<script src="/dash.js"></script>', "")
-  .replace('<script src="/dash2.js"></script>', "");
+  .replace('<script src="/dash2.js"></script>', "")
+  .replace('<script src="/dash3.js"></script>', "");
 const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://x/" ,
   beforeParse(window) {
     window.__errs = []; window.onerror = (m) => window.__errs.push(String(m));
@@ -307,13 +311,13 @@ gh workflow run sync-pools.yml
 1. `src/config.js` → добавить в `WALLETS`: `{ id:"wallet-d", name:"...", address:"0x...", sources:[...] }`.
 2. Push → авто-деплой. GH-синк (≤15 мин) подхватит, или `gh workflow run sync-portfolio.yml`.
 
-### Добавить/удалить ручной актив (золото/вклад) в Russian Stocks
-- UI: карточка Russian Stocks → ➕ Add asset → символ/название/кол-во/цена ₽.
+### Добавить/удалить ручной актив (золото/вклад) в Other assets
+- UI: карточка Other assets → ➕ Add asset → название актива + стоимость ₽.
 - Удаление: кнопка **✕** в строке актива.
-- API: `POST /api/manual` с `{symbol,name,units,priceRub}`; `DELETE /api/manual?id=<id>`.
-- Хранится в KV `manual`, учитывается в `rfWalletSnapshot()` (и в снапшоте при следующем синке).
-- После add/delete клиент дергает `/api/refresh` → перезагрузка; из-за KV-консистентности
-  обновление может занять до минуты (см. §3.4).
+- API: `POST /api/manual` с `{name, value}` (₽; старый `{symbol,name,units,priceRub}` тоже принимается);
+  `DELETE /api/manual?id=<id>`.
+- Хранится в KV `manual` как `[{id, name, value}]`; учитывается в `rfWalletSnapshot()`.
+- `updateSnapshotRF()` в `/api/manual` сразу пересобирает wallet-c в `snapshot` (не ждём GH-синк).
 
 ### Изменить список токенов для пулов
 1. `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS`.
@@ -334,7 +338,7 @@ gh workflow run sync-pools.yml
 | Симптом | Вероятная причина | Что делать |
 |---|---|---|
 | Все крипто-кошельки ERR `Zerion … 429` | Воркер сам ходит к Zerion / сломан GH-синк | Проверить, что воркер не вызывает `refreshAll`; `gh run list` / `gh workflow run sync-portfolio.yml` |
-| Russian Stocks ERR `MOEX … 526` | Где-то остался `https://iss.moex.com` | Заменить на `http://iss.moex.com` |
+| Other assets ERR `MOEX … 526` | Где-то остался `https://iss.moex.com` | Заменить на `http://iss.moex.com` |
 | Курсы `usdtRub=null`, `totalMcap=null` | GH-синк не прошёл / KV ещё не разошёлся | `gh workflow run sync-portfolio.yml`, подождать ~60с |
 | `/api/data` пустой, `snapshot not synced yet` | KV `snapshot` пуст | Запустить `scripts/sync-portfolio.mjs` / workflow |
 | `Loading portfolios…` висит | `/dash.js` обрезан (>18880 байт) или ошибка в JS | проверить байт-размер (§3.1), `node --check` |

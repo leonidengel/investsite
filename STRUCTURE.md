@@ -28,14 +28,14 @@ portfolio/
 │   ├── index.js                 ← Worker: роуты (/ , /pools, /api/*), refreshAll, ensureRF,
 │   │                              dispatchWorkflow/ensurePools (крон дёргает GH-синки),
 │   │                              getSnapshot; к Zerion/CoinGecko НЕ ходит
-│   ├── dashboard.js             ← HTML-оболочка + /dash.js + /dash2.js (клиентский рендер)
-│   ├── config.js                ← WALLETS (Rabby/Tangem + Russian Stocks), RF_WATCHLIST,
+│   ├── dashboard.js             ← HTML-оболочка + /dash.js + /dash2.js + /dash3.js (клиентский рендер)
+│   ├── config.js                ← WALLETS (Rabby/Tangem) + RF_WALLET «Other assets», RF_WATCHLIST,
 │   │                              POOL_BLUE/STABLE_TOKENS, сети, палитра
 │   ├── pools.js                 ← логика пулов для sync-pools: классификация, средние APY, рендер
 │   ├── rates.js                 ← курсы (CoinGecko/Coinbase/CBR/F&G) + mcap
 │   │                              (CoinGecko/Coinpaprika/CoinLore), TTL 20 мин
 │   └── rf.js                    ← РФ-инструменты: MOEX ISS по HTTP, per-security,
-│                                  rfWalletSnapshot() — кошелёк Russian Stocks (₽) + manual
+│                                  rfWalletSnapshot() — кошелёк Other assets (₽): AKMMA + manual
 │
 ├── scripts/
 │   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк (GH Actions */15): Zerion + РФ-кошелёк +
