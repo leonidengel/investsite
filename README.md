@@ -1,109 +1,95 @@
 # 📊 Investsite — проект «Инвест-портфель»
 
 Сайт-дашборд инвест-портфеля на Cloudflare Workers (бесплатный тариф).
-Показывает в реальном времени портфели двух крипто-кошельков + страницу
-«Горячие пулы» + бэкенд РФ-инструментов + лендинг-заглушку.
+Показывает в реальном времени портфели двух крипто-кошельков (Rabby, Tangem) + синтетический
+кошелёк «Russian Stocks» (MOEX) + страницу «Горячие пулы» + лендинг-заглушку.
 
-**Создан:** август 2026 · **Деплой:** Cloudflare Workers (бесплатный тариф)
+**Деплой:** Cloudflare Workers · **Репозиторий:** https://github.com/leonidengel/investsite (публичный)
+
+---
 
 ## Сайты
 
 | Сайт | URL | Что это |
 |---|---|---|
-| Дашборд портфеля | https://portfolio.leonidengel.workers.dev | общий donut по двум кошелькам, активы, кнопки DeBank/Krystal |
-| Горячие пулы | https://portfolio.leonidengel.workers.dev/pools | топ-50 в каждой категории: Best Blue-chip / Best Stable Coin Pools (LP-пары из watchlist) + Fix (одиночные монеты — лендинг/стейкинг), APY за окна 24ч/7–180 дней |
-| РФ-инструменты | `/api/rf` | 8 инструментов (акции/ОФЗ/паи) в JSON |
-| Лендинг (заглушка) | https://lp.leonidengel.workers.dev | заглушка, допилим позже |
+| Дашборд портфеля | https://portfolio.leonidengel.workers.dev | общий donut по 3 кошелькам, активы, курсы, F&G, история, кнопки DeBank/Krystal |
+| Горячие пулы | https://portfolio.leonidengel.workers.dev/pools | топ-50 в категориях Blue-chip / Stable / Fix, APY за окна 24ч/7–180 дней |
+| РФ-инструменты | `/api/rf` | 8 инструментов (акции/ОФЗ/паи) в JSON (UI пока нет) |
+| Лендинг (заглушка) | https://lp.leonidengel.workers.dev | заглушка, контент — задача на будущее |
 
-## Как это работает
+---
 
-- **Дашборд**: Worker отдаёт **статичную HTML-оболочку**, а браузер сам тянет
-  `/api/data` и рисует donut/карточки. Так сделано из-за лимита бесплатного
-  тарифа (10мс CPU/запрос): сборка большого HTML сервером не укладывается,
-  а нативный JSON + клиентский рендер работают без проблем.
-- **Данные кошельков:** Zerion API — портфели из `src/config.js` (WALLETS).
-  Ключ: `credentials/zerion-key.txt`, секрет Cloudflare `ZERION_API_KEY`.
-- **РФ-инструменты:** MOEX ISS API, per-security запросы, watchlist из
-  `src/config.js` (RF_WATCHLIST). Кэш KV (`rf`), крон раз в час. Payload ~2KB.
-- **Горячие пулы:** DefiLlama отдаёт весь дамп 10.9MB (не умеет фильтровать),
-  парсинг которого не помещается в 10мс — поэтому тяжёлую работу делает
-  **скрипт `scripts/sync-pools.mjs`** (Mac или GitHub Actions раз в час):
-  качает дамп → фильтрует пары из watchlist (50+50+50 пулов) → считает средние
-  APY из chart-истории → пишет готовые строки в KV (`poolsHtml`, `poolsJson:категория`).
-  Worker только отдаёт их (0 CPU). Страница `/pools` — лёгкая оболочка, данные
-  браузер тянет из `/api/pools?cat=...` по одной категории (все 150 пулов
-  ~29KB не проходят лимит ответа ~19.5KB — чанкинг, как с дашбордом на `/dash.js`).
-- **API:** `/api/data` (портфели), `/api/pools` (пулы), `/api/rf` (РФ),
-  `/api/refresh` (обновить портфель + РФ).
+## Как это работает (кратко)
 
-## Кошельки (src/config.js → WALLETS)
+- **Worker — тонкий слой:** отдаёт статичную HTML-оболочку и JSON из KV.
+  Браузер сам рендерит дашборд (`/dash.js` + `/dash2.js`). Причина — лимиты
+  бесплатного тарифа: 10 мс CPU/запрос и ~18.9 KB на ответ.
+- **Внешние синки в GitHub Actions** (тяжёлая работа и API, режущие IP Cloudflare):
+  - `scripts/sync-portfolio.mjs` (cron `*/15`): Zerion (портфели 2 кошельков) +
+    Russian Stocks (MOEX) + ручные активы + история стоимости + курсы → KV.
+  - `scripts/sync-pools.mjs` (cron `17 * * * *`): дамп DefiLlama (10.9 MB) →
+    классификация пулов → средние APY → HTML/JSON в KV.
+- **Крон Worker'а** (`*/15`) обновляет только РФ-watchlist (`ensureRF`) через MOEX.
+- **Почему Zerion/CoinGecko не в воркере:** с egress-IP Cloudflare Zerion отдаёт
+  `429 Too many free organizations` (лимит `freeorgip`), CoinGecko — `429 Rate Limit`.
+  С IP GitHub Actions они работают (200). MOEX — только по HTTP (HTTPS-сертификат
+  «Russian Trusted Sub CA» Cloudflare не доверяет → 526).
+- **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
+  при заданном Worker-секрете `GITHUB_DISPATCH_TOKEN` — запускает GH-синк сразу.
 
-- **Rabby wallet**: `0x8d95…` — источники: DeBank, Krystal
-- **Tangem wallet**: `0x074A…` — источник: DeBank
-- **Russian Stocks**: синтетический кошелёк — MOEX, 20 паёв фонда АКММ
-  (Альфа Денежный рынок). Всё в РУБЛЯХ: `rfWalletSnapshot()` считает
-  цена пая с INAV-доски × 20 (₽), для общего donut конвертирует через
-  курс USDT→₽ (см. ниже)
+---
 
-## Курсы валют и индекс страха/жадности
+## Кошельки (`src/config.js` → WALLETS)
 
-- Верхний блок дашборда — 3 подблока: **Markets** | **All wallets + donut** | **Portfolio history**.
-- **Markets**: ₿ BTC, Ξ ETH (в USD), ₮ USDT→₽, ₮ USDC→₽, $ USD→₽ / € EUR→₽ / £ GBP→₽
-  (официальные курсы ЦБ РФ), 🌐 Total Mkt Cap (стоимость + спарклайн истории),
-  круговой индекс страха и жадности (как на Dropstab).
-- Источник курсов: **CoinGecko** (BTC/ETH в USD + USDT/USDC→RUB, без ключа) +
-  **ЦБ РФ** (cbr-xml-daily.ru) для USD/EUR/GBP. BestChange API публично недоступен
-  (таймаут/геоблок), пары USDT/RUB удалены на Binance/Bybit/OKX/KuCoin/MEXC/WhiteBIT.
-- Fallback: BTC/ETH — Coinbase spot; USDT→₽ — MOEX USD/RUB (USDT≈USD).
-- F&G индекс: alternative.me. Кэш KV (`rates`), `/api/rates`.
-- **Нетто-донат:** DeFi показывается за вычетом долга (borrowed), поэтому
-  сумма «All wallets» ВСЕГДА равна сумме сегментов доната. Долг — отдельной
-  красной строкой («💳 Debt») в самари и в карточке кошелька.
-- **Portfolio history**: крон каждые 15 мин пишет точку стоимости в KV
-  (`/api/history`), верхний блок рисует график (1–7 дней).
+- **Rabby wallet**: `0x8d957ca626df9280dc0662f39fc76d4f250ae2f1` — источники: DeBank, Krystal
+- **Tangem wallet**: `0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb` — источник: DeBank
+  (адрес изменён 2026-11-04; старый `0x374d…577b` больше не отслеживается)
+- **Russian Stocks**: синтетический кошелёк — MOEX, 20 паёв АКММ (Альфа Денежный рынок), всё в ₽.
+  В карточке — кнопка ➕ Add asset (ручные активы: золото/наличные/вклады) и ✕ для удаления.
 
-## Ручные активы (Russian Stocks)
+---
 
-- В карточке «Russian Stocks» есть кнопка **➕ Add asset**: добавляй золото,
-  наличные, вклады и т.п. (символ, название, кол-во, цена в ₽).
-- Удалить актив — кнопка **✕** в его строке (или `DELETE /api/manual?id=<id>`).
-- Хранятся в KV (`manual`), API: `GET/POST/DELETE /api/manual`.
-- Считаются как позиции кошелька Russian Stocks (в рублях), попадают в donut.
+## Курсы, F&G, история
 
-## Горячие пулы — как обновляются
+- Верхний блок: **Markets** (BTC, ETH, USDT→₽, USDC→₽, ЦБ USD/EUR/GBP, Total Mkt Cap, F&G) |
+  **All wallets + donut** | **Portfolio history** (1–7 дней).
+- Источники: CoinGecko (BTC/ETH/USDT/USDC, mcap), Coinbase (fallback BTC/ETH),
+  MOEX HTTP (fallback USD/RUB), cbr-xml-daily.ru (курсы ЦБ), alternative.me (F&G),
+  CoinLore (fallback mcap). Кэш — KV `rates` (TTL 20 мин), обновляет GH-синк.
+- **Нетто-донат:** DeFi показывается за вычетом долга; «All wallets» = сумма сегментов;
+  долг — отдельной красной строкой.
+- **История:** GH-синк пишет точку `{t,total,mcap}` в KV `history` каждые ~15 мин (cap 4000).
 
-Парсинг дампа DefiLlama (10.9MB, ~40мс CPU) не помещается в 10мс бесплатного
-тарифа Workers, поэтому пулы обновляет внешний скрипт:
+---
 
-```bash
-node scripts/sync-pools.mjs   # вручную (wrangler уже авторизован на этом Mac)
-```
-
-**Автономно — GitHub Actions** (`.github/workflows/sync-pools.yml`):
-- Репозиторий: **https://github.com/leonidengel/investsite** (публичный)
-- Расписание: `17 * * * *` (раз в час, UTC) + ручной запуск (`workflow_dispatch`) + на push
-- Секреты: `CLOUDFLARE_API_TOKEN` (шаблон «Edit Cloudflare Workers») и
-  `CLOUDFLARE_ACCOUNT_ID` (оба уже заданы)
-
-Список токенов для пулов: `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS`.
-
-## Быстрый старт для нового чата
+## Быстрый старт
 
 ```bash
 cd /Users/leonidengel/Downloads/projects/portfolio.engels
 
-# 1. Проверка авторизации Cloudflare (уже должна работать на этом Mac)
-npx wrangler whoami
+# проверка синтаксиса
+for f in src/*.js scripts/*.mjs; do node --check "$f" || echo "BROKEN: $f"; done
 
-# 2. Деплой дашборда
-npx wrangler deploy
+# деплой (API-токен; OAuth wrangler протух)
+CLOUDFLARE_API_TOKEN="$(cat credentials/cloudflare-token.txt)" \
+CLOUDFLARE_ACCOUNT_ID=7beedd406ca090ad9f054c96b6ac468b npx wrangler deploy
 
-# 3. Деплой лендинга
-cd lp && npx wrangler deploy
+# синк портфеля/курсов локально
+ZERION_API_KEY="$(cat credentials/zerion-key.txt)" \
+CLOUDFLARE_API_TOKEN="$(cat credentials/cloudflare-token.txt)" \
+CLOUDFLARE_ACCOUNT_ID=7beedd406ca090ad9f054c96b6ac468b node scripts/sync-portfolio.mjs
 
-# 4. Обновить пулы (после изменения watchlist/кода страницы)
-node scripts/sync-pools.mjs
+# синк пулов
+CLOUDFLARE_API_TOKEN="$(cat credentials/cloudflare-token.txt)" \
+CLOUDFLARE_ACCOUNT_ID=7beedd406ca090ad9f054c96b6ac468b node scripts/sync-pools.mjs
 ```
 
-Подробнее об авторизации и ключах: **`credentials/README.md`**.
-Структура файлов: **`STRUCTURE.md`**. Планы на будущее: **`PLANS.md`**.
+---
+
+## Документация
+
+- **`about-project/`** — развёрнутая документация: `HANDBOOK.md`, `ARCHITECTURE.md`, `ACCESS.md`.
+- **`HANDOFF.md`** — всё в одном файле, включая секреты (**в .gitignore, не коммитить**).
+- `STRUCTURE.md` — структура файлов. `PLANS.md` — статус и планы.
+
+Доступы и ключи: `credentials/` (в `.gitignore`) → `about-project/ACCESS.md`.

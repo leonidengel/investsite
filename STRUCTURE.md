@@ -2,62 +2,73 @@
 
 ```
 portfolio.engels/
-├── README.md                    ← ГЛАВНОЕ: что за проект, сайты, как деплоить
+├── README.md                    ← обзор проекта, сайты, быстрый старт
 ├── STRUCTURE.md                 ← этот файл
-├── PLANS.md                     ← планы на будущее
-├── .gitignore                   ← исключает credentials/ и служебное (для GitHub)
+├── PLANS.md                     ← статус и планы
+├── HANDOFF.md                   ← ⚠️ всё в одном файле + секреты (в .gitignore, НЕ коммитить)
+├── .gitignore                   ← исключает credentials/, HANDOFF.md, служебное
 │
-├── credentials/                 ← ВСЕ ключи и доступы (см. README внутри)
-│   ├── README.md                ← индекс доступов, как авторизоваться
+├── credentials/                 ← ВСЕ ключи и доступы (см. README внутри; в .gitignore)
+│   ├── README.md                ← индекс доступов
 │   ├── zerion-key.txt           ← API-ключ Zerion (рабочий)
-│   ├── cloudflare-token.txt     ← API-токен Cloudflare (НЕВАЛИДЕН)
+│   ├── cloudflare-token.txt     ← API-токен Cloudflare (РАБОЧИЙ для deploy/KV REST)
 │   └── wrangler/
 │       └── config/
-│           └── default.toml     ← OAuth-креды wrangler (рабочие)
+│           └── default.toml     ← OAuth-креды wrangler (ПРОТУХЛИ 2026-08-01)
 │
-├── wrangler.toml                ← конфиг worker «portfolio», cron */15, KV DATA
+├── about-project/               ← развёрнутая документация (актуальнее всего)
+│   ├── README.md                ← индекс / с чего начать
+│   ├── ARCHITECTURE.md          ← устройство, потоки данных, KV, endpoints, внешние API
+│   ├── HANDBOOK.md              ← практическое руководство, ловушки, тесты, деплой
+│   └── ACCESS.md                ← доступы, секреты, безопасность
+│
+├── wrangler.toml                ← конфиг worker «portfolio»: main=src/index.js,
+│                                    cron */15 (только ensureRF), KV DATA
 ├── src/
-│   ├── index.js                 ← Worker: Zerion API, крон, маршруты
-│   │                              (/, /pools, /api/*) — тонкий, без рендера
-│   ├── dashboard.js             ← HTML-оболочка + /dash.js + /dash2.js (график
-│   │                              истории, ручные активы, курсы); браузер сам
-│   │                              тянет /api/data, /api/rates, /api/history
-│   ├── config.js                ← WALLETS (Rabby/Tangem + Russian Stocks),
-│   │                              RF_WATCHLIST (8 бумаг), POOL_BLUE/STABLE
-│   │                              TOKENS, карта сетей DefiLlama, палитра
-│   ├── pools.js                 ← логика пулов для скрипта: классификация по
-│   │                              watchlist (blue-chip/stable/fix), средние APY
-│   │                              из chart, рендер оболочки страницы
-│   ├── rates.js                 ← курсы (CoinGecko + Coinbase/MOEX fallback)
-│   │                              и индекс страха и жадности, KV-кэш, /api/rates
-│   └── rf.js                    ← РФ-инструменты: MOEX ISS, per-security, watchlist,
-│                                  rfWalletSnapshot() — кошелёк Russian Stocks (₽)
+│   ├── index.js                 ← Worker: роуты (/ , /pools, /api/*), refreshAll, ensureRF,
+│   │                              getSnapshot; к Zerion/CoinGecko НЕ ходит
+│   ├── dashboard.js             ← HTML-оболочка + /dash.js + /dash2.js (клиентский рендер)
+│   ├── config.js                ← WALLETS (Rabby/Tangem + Russian Stocks), RF_WATCHLIST,
+│   │                              POOL_BLUE/STABLE_TOKENS, сети, палитра
+│   ├── pools.js                 ← логика пулов для sync-pools: классификация, средние APY, рендер
+│   ├── rates.js                 ← курсы (CoinGecko/Coinbase/MOEX HTTP/CBR/F&G) + mcap
+│   │                              (CoinGecko/Coinpaprika/CoinLore), TTL 20 мин
+│   └── rf.js                    ← РФ-инструменты: MOEX ISS по HTTP, per-security,
+│                                  rfWalletSnapshot() — кошелёк Russian Stocks (₽) + manual
 │
 ├── scripts/
-│   └── sync-pools.mjs           ← качает дамп DefiLlama, фильтрует, считает APY,
-│                                  рендерит страницу и пишет в KV (Mac / Actions)
+│   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк (GH Actions */15): Zerion + РФ-кошелёк +
+│   │                              ручные + история + курсы → KV через Cloudflare REST API
+│   └── sync-pools.mjs           ← ВНЕШНИЙ синк пулов (GH Actions hourly): DefiLlama → KV
+│                                  (wrangler kv key put --remote)
 │
 ├── .github/workflows/
-│   └── sync-pools.yml           ← раз в час обновляет пулы (GitHub Actions)
+│   ├── deploy-worker.yml        ← push в main → npx wrangler deploy
+│   ├── sync-portfolio.yml       ← cron */15 + dispatch → node scripts/sync-portfolio.mjs
+│   └── sync-pools.yml           ← cron 17 * * * * + push + dispatch → node scripts/sync-pools.mjs
 │
-└── lp/                          ← отдельный worker «lp» (лендинг)
-    ├── wrangler.toml
-    └── src/index.js             ← статичная заглушка (светлая тема)
+├── lp/                          ← отдельный worker «lp» (лендинг-заглушка)
+│   ├── wrangler.toml
+│   └── src/index.js             ← статичная заглушка (светлая тема)
+│
+├── .sync-out/                   ← локальный вывод sync-pools (в .gitignore, генерируется заново)
+└── .wrangler/                   ← локальный кэш wrangler (в .gitignore)
 ```
 
 ## Замечания
 
-- **Два независимых worker'а** (`portfolio` и `lp`) — свои `wrangler.toml`,
-  деплоятся отдельно.
-- **Бесплатный тариф Workers = 10мс CPU/запрос + лимит ответа ~18.9KB.**
+- **Два независимых worker'а** (`portfolio` и `lp`) — свои `wrangler.toml`, деплоятся отдельно.
+  `portfolio` деплоится автоматически из CI, `lp` — вручную.
+- **Бесплатный тариф Workers = 10 мс CPU/запрос + лимит ответа ~18.9 KB.**
   Поэтому:
-  - дашборд рендерится в браузере: HTML-оболочка + `/dash.js` + `/dash2.js`
-    (клиентский код разбит на 2 файла, чтобы каждый был меньше лимита);
-  - пулы рендерит внешний скрипт (`sync-pools.mjs`), worker отдаёт из KV
-    оболочку `/pools` (без данных) + `/api/pools?cat=` по категориям;
-  - история портфеля — крон пишет точку в KV каждые 15 мин, `/api/history`;
-  - РФ — маленький watchlist, крон справляется сам.
-- **Кэш/служебное** (`.wrangler/`, `.sync-out/`, `.DS_Store`) — не в Git
-  (см. `.gitignore`).
-- Код хостится на Cloudflare (через `wrangler deploy`), в Git-репозиторий
-  не завязан — для миграции достаточно скопировать папку.
+  - дашборд рендерится в браузере: HTML-оболочка + `/dash.js` + `/dash2.js`;
+  - пулы рендерит внешний скрипт `sync-pools.mjs`, worker отдаёт оболочку `/pools`
+    и `/api/pools?cat=` по категориям;
+  - портфель/историю/курсы считает внешний скрипт `sync-portfolio.mjs` (GH Actions),
+    т.к. с IP Cloudflare Zerion и CoinGecko отдают 429; worker только читает KV;
+  - история портфеля — точка в KV каждые ~15 мин (пишет sync-portfolio);
+  - РФ-watchlist — маленький, воркер обновляет сам (`ensureRF`, MOEX по HTTP).
+- **MOEX — только по HTTP** (`http://iss.moex.com/iss`): HTTPS-сертификат
+  «Russian Trusted Sub CA» не доверяется Cloudflare (526).
+- **Кэш/служебное** (`.wrangler/`, `.sync-out/`, `.DS_Store`, `.shots-*`) — в `.gitignore`.
+- Секреты — `credentials/` и `HANDOFF.md` — в `.gitignore`, в репо не попадают.

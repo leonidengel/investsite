@@ -2,26 +2,31 @@
 
 Где какие доступы лежат и какие нужны. **Этот файл не содержит значений секретов** —
 репозиторий публичный, а креды дают полный доступ к Cloudflare/Zerion.
+Сводка **со значениями** — в `../HANDOFF.md` (в `.gitignore`, НЕ коммитить).
 
 > ⚠️ **Никогда не коммить значения ключей в репозиторий.** Папка `credentials/`
-> уже в `.gitignore` — там они и должны оставаться. Перед push проверяй `git status`.
+> и файл `HANDOFF.md` уже в `.gitignore` — там они и должны оставаться.
+> Перед push проверяй `git status`.
 
 ---
 
 ## Где лежат секреты (на этом Mac)
 
-Папка **`credentials/`** в корне проекта (в `.gitignore`, в репо не попадает):
+Папка **`credentials/`** в корне проекта (в `.gitignore`):
 
 ```
 credentials/
 ├── README.md                    ← индекс доступов (локальный)
 ├── zerion-key.txt               ← API-ключ Zerion  ⚠️ секрет
-├── cloudflare-token.txt         ← API-токен Cloudflare (cfat_...)  ⚠️ секрет
-└── wrangler/config/default.toml ← OAuth-креды wrangler  ⚠️ секрет
+├── cloudflare-token.txt         ← API-токен Cloudflare (cfat_...)  ⚠️ секрет (РАБОЧИЙ)
+└── wrangler/config/default.toml ← OAuth-креды wrangler  ⚠️ секрет (ПРОТУХЛИ)
 ```
 
-Значения смотри **только** в этих файлах локально. Не копируй их в доки, код,
-коммиты, чаты. Если нужно передать другому ИИ — укажи путь к файлу, пусть читает сам.
+Плюс **`HANDOFF.md`** в корне — полная сводка (описание + все ключи + нюансы + планы),
+тоже в `.gitignore`.
+
+Читай значения **только** из локальных файлов. Не копируй их в доки, код, коммиты,
+чаты. Если нужно передать другому ИИ — укажи путь к файлу, пусть читает сам.
 
 ---
 
@@ -33,40 +38,57 @@ credentials/
 - **Worker'ы:** `portfolio` (дашборд+пулы), `lp` (лендинг)
 - **KV namespace:** binding `DATA`, id `4456a772c48d459c8470e322052c0c4c`
 - **Домен деплоя:** `https://portfolio.leonidengel.workers.dev`
+- **Лендинг:** `https://lp.leonidengel.workers.dev`
 
-### Авторизация wrangler (2 способа)
+### Авторизация wrangler
 
-**Способ 1 — уже настроена глобально** (на этом Mac):
-```bash
-npx wrangler whoami   # → leonidengel1@gmail.com
-```
-Креды лежат в `~/Library/Preferences/.wrangler/config/default.toml` (macOS) —
-копия в `credentials/wrangler/config/default.toml`.
-
-**Способ 2 — через токен** (для CI/скриптов):
+**Способ 1 (рабочий) — API-токен через env:**
 - Файл: `credentials/cloudflare-token.txt` (формат `cfat_...`)
-- Токен имеет права на Workers Scripts + KV Storage (проверено: видит `lp` и `portfolio`).
-- `wrangler verify` на `/user/tokens/verify` выдаёт «Invalid API Token» — это
-  **известная особенность** cfat_-токенов, на реальных API-вызовах всё работает.
-- Если протух: дашборд Cloudflare → My Profile → API Tokens → создать новый
-  с шаблоном «Edit Cloudflare Workers», обновить файл.
+- Токен имеет права на Workers Scripts + KV Storage (проверено 2026-12-19: работает
+  `wrangler deploy`, KV REST API, GH Actions).
+- `wrangler whoami` / `verify` может выдавать «Invalid API Token» — **известная
+  особенность** cfat-токенов, на реальных вызовах всё работает.
+- Деплой:
+  ```bash
+  CLOUDFLARE_API_TOKEN="$(cat credentials/cloudflare-token.txt)" \
+  CLOUDFLARE_ACCOUNT_ID="7beedd406ca090ad9f054c96b6ac468b" \
+  npx wrangler deploy
+  ```
+- Если токен протух/отозван: дашборд Cloudflare → My Profile → API Tokens →
+  создать новый с шаблоном «Edit Cloudflare Workers» (+ KV Storage), обновить
+  `credentials/cloudflare-token.txt` и GitHub-секрет `CLOUDFLARE_API_TOKEN`.
 
-### Secret в Cloudflare (для Worker'а)
+**Способ 2 — OAuth wrangler (⚠️ ПРОТУХ):**
+- `credentials/wrangler/config/default.toml` — токен истёк 2026-08-01, refresh не сработал.
+- `npx wrangler whoami` → «Not logged in. Your auth token has expired…».
+- При необходимости: `npx wrangler login` (интерактивно, браузер), затем
+  `cp ~/.wrangler/config/default.toml credentials/wrangler/config/default.toml`.
 
-- `ZERION_API_KEY` — задан через `wrangler secret` (виден в `wrangler secret list`).
-- Значение = содержимое `credentials/zerion-key.txt`.
-- Задать/обновить: `npx wrangler secret put ZERION_API_KEY` (вставить ключ).
+### Секреты Worker'а (Cloudflare secrets)
+
+| Secret | Статус | Значение / как задать |
+|---|---|---|
+| `ZERION_API_KEY` | ✅ задан | содержимое `credentials/zerion-key.txt`; обновить: `npx wrangler secret put ZERION_API_KEY` (с env токеном) |
+| `GITHUB_DISPATCH_TOKEN` | ⬜ не задан (опционально) | GitHub PAT fine-grained с правом Actions: write на `leonidengel/investsite`; если задан — `/api/refresh` запускает `sync-portfolio.yml` мгновенно |
+
+Посмотреть список: `npx wrangler secret list` (значения не показываются — это нормально).
 
 ---
 
 ## 2. Zerion (данные портфелей)
 
 - **Файл ключа:** `credentials/zerion-key.txt`
-- **Тариф:** Developer (повышенные лимиты)
-- **Secret Cloudflare:** `ZERION_API_KEY`
+- **Тариф:** Developer (free)
+- **Secret Cloudflare:** `ZERION_API_KEY`; **Secret GitHub:** `ZERION_API_KEY`
 - **Документация:** https://developers.zerion.io/reference/getwalletportfolio
-- Авторизация: `Basic base64(ключ + ":")` в заголовке `Authorization`.
-- Лимиты: 429 при превышении → в коде есть ретраи (`fetchWithRetry`).
+- Авторизация: `Authorization: Basic base64(ключ + ":")` в заголовке.
+- **Лимиты (2026):**
+  - `ratelimit-org-day-limit: 2000` запросов/сутки на организацию;
+  - `ratelimit-org-second-limit: 3` запроса/сек;
+  - `ratelimit-freeorgip-limit: 3` — «Too many free organizations»: с общих IP
+    (включая **все egress-IP Cloudflare Workers**) бесплатные организации получают
+    **429 навсегда**. Поэтому запросы к Zerion делает **не воркер**, а GitHub Actions
+    (`scripts/sync-portfolio.mjs`) / Mac.
 
 ---
 
@@ -74,41 +96,52 @@ npx wrangler whoami   # → leonidengel1@gmail.com
 
 - **Репозиторий:** https://github.com/leonidengel/investsite (публичный)
 - **Владелец:** leonidengel
-- **CLI:** `gh` (бинарник в `~/.local/bin/gh`, v2.97.0). Если нет в PATH:
+- **CLI:** `gh` (бинарник `~/.local/bin/gh`, уже залогинен в keyring).
+  Если нет в PATH:
   ```bash
   export PATH="$HOME/.local/bin:$PATH"
   gh auth status
   ```
+  `gh auth status` → logged in as leonidengel, scopes: gist, read:org, repo, workflow.
+  Получить токен при необходимости: `gh auth token`.
 
 ### Секреты GitHub Actions (Settings → Secrets and variables → Actions)
 
 | Секрет | Где используется | Значение = |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN` | deploy-worker.yml, sync-pools.yml | `credentials/cloudflare-token.txt` |
-| `CLOUDFLARE_ACCOUNT_ID` | deploy-worker.yml, sync-pools.yml | `7beedd406ca090ad9f054c96b6ac468b` |
+| `CLOUDFLARE_API_TOKEN` | deploy-worker.yml, sync-pools.yml, sync-portfolio.yml | `credentials/cloudflare-token.txt` |
+| `CLOUDFLARE_ACCOUNT_ID` | deploy-worker.yml, sync-pools.yml, sync-portfolio.yml | `7beedd406ca090ad9f054c96b6ac468b` |
+| `ZERION_API_KEY` | sync-portfolio.yml | `credentials/zerion-key.txt` (добавлен 2026-12-19) |
 
 Обновить секрет: `gh secret set CLOUDFLARE_API_TOKEN` (вставить значение).
 Посмотреть список: `gh secret list` (значения GitHub не отдаёт — это нормально).
+
+### Workflows
+
+| Файл | Триггер | Что делает |
+|---|---|---|
+| `deploy-worker.yml` | push в main, workflow_dispatch | `npx wrangler deploy` |
+| `sync-portfolio.yml` | cron `*/15 * * * *`, workflow_dispatch | `node scripts/sync-portfolio.mjs` |
+| `sync-pools.yml` | cron `17 * * * *`, push, workflow_dispatch | `node scripts/sync-pools.mjs` |
 
 ---
 
 ## 4. Внешние API (ключи НЕ нужны)
 
-Эти источники бесплатны и работают без авторизации:
-
-| Источник | Endpoint | Зачем |
-|---|---|---|
-| CoinGecko | `api.coingecko.com/api/v3/...` | BTC/ETH/USDT/USDC, total mcap |
-| Coinpaprika | `api.coinpaprika.com/v1/global` | fallback total mcap |
-| Coinbase | `api.coinbase.com/v2/prices/...` | fallback BTC/ETH |
-| MOEX ISS | `iss.moex.com/iss/...` | РФ-бумаги, USD/RUB |
-| cbr-xml-daily.ru | `www.cbr-xml-daily.ru/daily_json.js` | курсы ЦБ РФ (USD/EUR/GBP) |
-| alternative.me | `api.alternative.me/fng/` | Fear & Greed |
-| DefiLlama | `yields.llama.fi/...` | дамп пулов + chart APY |
-| Aave V3 RPC | per-chain endpoints | Health Factor (on-chain eth_call) |
+| Источник | Endpoint | Зачем | Статус с IP Cloudflare |
+|---|---|---|---|
+| CoinGecko | `api.coingecko.com/api/v3/...` | BTC/ETH/USDT/USDC, total mcap | ❌ 429 (используется из GH Actions) |
+| Coinpaprika | `api.coinpaprika.com/v1/global` | fallback total mcap | ❌ 402 payment_required |
+| CoinLore | `api.coinlore.net/api/global/` | fallback total mcap | ✅ 200 |
+| Coinbase | `api.coinbase.com/v2/prices/...` | fallback BTC/ETH | ✅ 200 |
+| MOEX ISS | `http://iss.moex.com/iss/...` (**HTTP!**) | РФ-бумаги, USD/RUB | ✅ 200 (HTTPS ❌ 526) |
+| cbr-xml-daily.ru | `www.cbr-xml-daily.ru/daily_json.js` | курсы ЦБ РФ (USD/EUR/GBP) | ✅ 200 |
+| alternative.me | `api.alternative.me/fng/` | Fear & Greed | ✅ 200 |
+| DefiLlama | `yields.llama.fi/...` | пулы + chart APY | только GH Actions |
+| Aave V3 RPC | per-chain endpoints | Health Factor | GH Actions |
 
 > BestChange API **недоступен** публично (таймаут/геоблок). Пар USDT/RUB удалён
-> на большинстве бирж. USDT→₽ берём с CoinGecko (+ fallback MOEX USD/RUB).
+> на большинстве бирж. USDT→₽ берём с CoinGecko (+ fallback MOEX USD/RUB по HTTP).
 
 ---
 
@@ -116,16 +149,18 @@ npx wrangler whoami   # → leonidengel1@gmail.com
 
 Эти креды дают **полный доступ** к аккаунту Cloudflare и данным Zerion.
 
-- ❌ Не публикуй папку `credentials/`, не коммить её (она в .gitignore).
+- ❌ Не публикуй папку `credentials/` и `HANDOFF.md`, не коммить их.
 - ❌ Не вставляй значения ключей в код, доки, коммиты, чаты, issue.
 - ❌ Не клади `credentials/wrangler/config/default.toml` в репо (там OAuth-токен).
-- ✅ Перед `git add` проверяй `git status` — `credentials/` не должна светиться.
-- ✅ Передача другому ИИ: укажи **путь** к файлу с секретом, пусть читает сам.
+- ✅ Перед `git add` проверяй `git status` — `credentials/` и `HANDOFF.md` не должны светиться.
+- ✅ Проверка: `git check-ignore -v credentials/ HANDOFF.md` → должны быть в `.gitignore`.
+- ✅ Передача другому ИИ: укажи **путь** к файлу с секретом (или к `HANDOFF.md`), пусть читает сам.
 
 ### Отозвать доступы (если скомпрометированы)
 
 - **Cloudflare токен:** дашборд → My Profile → API Tokens → Roll/Delete.
 - **wrangler OAuth:** дашборд → My Profile → API Tokens → OAuth apps → Revoke.
 - **Zerion ключ:** https://developers.zerion.io → настройки → regenerate API key,
-  затем `npx wrangler secret put ZERION_API_KEY` с новым значением.
+  затем `npx wrangler secret put ZERION_API_KEY` + `gh secret set ZERION_API_KEY`.
 - **GitHub секреты:** Settings → Secrets → обновить (старое значение перестанет работать в CI).
+- **gh CLI:** `gh auth logout` / реинициализация.

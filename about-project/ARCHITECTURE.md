@@ -4,7 +4,7 @@
 Этот файл — **главная справка для разработчика/ИИ**: как всё устроено и почему так.
 
 > Краткий обзор и быстрый старт — см. `HANDBOOK.md`.
-> Доступы и ключи — см. `ACCESS.md`.
+> Доступы и ключи — см. `ACCESS.md` (сводка в `../HANDOFF.md`).
 
 ---
 
@@ -12,7 +12,7 @@
 
 Веб-дашборд инвест-портфеля на **Cloudflare Workers (бесплатный тариф)**. Показывает:
 
-- **Дашборд** (`/`): общий donut по 3 кошелькам (2 крипто + российские активы),
+- **Дашборд** (`/`): общий donut по 3 кошелькам (Rabby, Tangem + Russian Stocks),
   курсы валют/индекс страха и жадности, история стоимости портфеля, карточки
   позиций с APR/Health Factor.
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
@@ -31,11 +31,11 @@
 | Хранилище | Cloudflare KV (binding `DATA`), бесплатный лимит |
 | Код | Vanilla JS (ES modules), без бандлера/фреймворка |
 | Фронтенд | Статичный HTML + клиентский JS (без React/Vue) |
-| CI/CD | GitHub Actions (авто-деплой worker + синк пулов) |
+| Внешние синки | GitHub Actions + Node-скрипты (`scripts/*.mjs`) |
 | Репозиторий | https://github.com/leonidengel/investsite (публичный) |
 
 Внешних npm-зависимостей **нет** (только `wrangler` через npx). Deps в package.json
-не нужны — это чистый Cloudflare Worker.
+не нужны — это чистый Cloudflare Worker + Node-скрипты на встроенных API.
 
 ---
 
@@ -43,26 +43,30 @@
 
 ```
 portfolio.engels/
-├── wrangler.toml                ← Worker «portfolio»: cron */15, KV DATA
+├── wrangler.toml                ← Worker «portfolio»: main=src/index.js, cron */15, KV DATA
 ├── src/
-│   ├── index.js                 ← Точка входа Worker'а: роуты, крон, refresh
+│   ├── index.js                 ← точка входа Worker'а: роуты, refreshAll, ensureRF, getSnapshot
 │   ├── dashboard.js             ← DASHBOARD_HTML + DASHBOARD_JS + DASHBOARD_JS2
 │   │                              (оболочка дашборда + клиентский JS в 2 файлах)
 │   ├── config.js                ← Кошельки, РФ-watchlist, токены пулов, палитра
-│   ├── rates.js                 ← Курсы валют (CoinGecko/ЦБ) + F&G, KV-кэш
-│   ├── rf.js                    ← РФ-инструменты (MOEX ISS) + кошелёк Russian Stocks
+│   ├── rates.js                 ← Курсы валют (CoinGecko/Coinbase/MOEX/ЦБ) + F&G + mcap
+│   ├── rf.js                    ← РФ-инструменты (MOEX ISS по HTTP) + кошелёк Russian Stocks
 │   └── pools.js                 ← Логика пулов: классификация, средние APY, рендер
 ├── scripts/
-│   └── sync-pools.mjs           ← ВНЕ-worker синк пулов (DefiLlama → KV)
+│   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк: Zerion + РФ + ручные + история + курсы → KV
+│   └── sync-pools.mjs           ← ВНЕШНИЙ синк пулов (DefiLlama → KV)
 ├── .github/workflows/
-│   ├── deploy-worker.yml        ← Авто-деплой при пуше в main
-│   └── sync-pools.yml           ← Обновление пулов раз в час
+│   ├── deploy-worker.yml        ← авто-деплой Worker'а при пуше в main
+│   ├── sync-portfolio.yml       ← cron */15 + dispatch → sync-portfolio.mjs
+│   └── sync-pools.yml           ← cron 17 * * * * + push + dispatch → sync-pools.mjs
 ├── lp/                          ← Отдельный Worker «lp» (лендинг-заглушка)
 │   ├── wrangler.toml
 │   └── src/index.js
 ├── credentials/                 ← ⚠️ СЕКРЕТЫ (в .gitignore, НЕ в репо!) → ACCESS.md
-├── README.md, STRUCTURE.md, PLANS.md   ← устаревшие краткие доки
-└── about-project/               ← ЭТА папка (развёрнутая документация)
+├── about-project/               ← ЭТА папка (развёрнутая документация)
+├── HANDOFF.md                   ← ⚠️ секретный конспект (в .gitignore)
+├── README.md, STRUCTURE.md, PLANS.md   ← актуальные краткие доки в корне
+└── .sync-out/, .wrangler/       ← локальные кэши (в .gitignore, удаляются без последствий)
 ```
 
 ### Роли модулей (что где менять)
@@ -72,13 +76,14 @@ portfolio.engels/
 | Добавить/удалить кошелёк | `src/config.js` → `WALLETS` |
 | Изменить РФ-активы (AKMMA и т.п.) | `src/config.js` → `RF_WALLET` |
 | Список токенов для пулов | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
-| Новый API-endpoint | `src/index.js` → `fetch()` (секция маршрутов) |
+| Новый API-endpoint / роут | `src/index.js` → `fetch()` (секция маршрутов) |
 | Логику расчёта курсов | `src/rates.js` |
-| Логику РФ-кошелька | `src/rf.js` → `rfWalletSnapshot()` |
+| Логику РФ-кошелька / MOEX | `src/rf.js` → `rfWalletSnapshot()` |
 | Внешний вид дашборда | `src/dashboard.js` (HTML/CSS + DASHBOARD_JS / DASHBOARD_JS2) |
 | Внешний вид пулов | `src/pools.js` → `renderPoolsPage()` |
 | Порог TVL пулов | `src/pools.js` → `MIN_TVL` |
-| Расписание крона | `wrangler.toml` → `[triggers] crons` |
+| Синк портфеля (Zerion/история/курсы) | `scripts/sync-portfolio.mjs` |
+| Расписание крона Worker'а | `wrangler.toml` → `[triggers] crons` |
 | Расписание CI | `.github/workflows/*.yml` |
 
 ---
@@ -93,10 +98,11 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 (например, дамп DefiLlama 10.9 MB ≈ 40 мс CPU) **не помещается**. Поэтому:
 
 - **Тяжёлую работу делает внешний скрипт** `scripts/sync-pools.mjs` (запускается
-  на Mac или в GitHub Actions, не в Worker'е). Он пишет готовые строки в KV,
-  Worker только отдаёт их (≈0 CPU).
-- Сами данные портфеля/курсов Worker **собирает на лету** (Zerion/ЦБ отвечают
-  быстро, JSON компактный, укладывается).
+  в GitHub Actions). Он пишет готовые строки в KV, Worker только отдаёт их (≈0 CPU).
+- **Сборку портфеля тоже делает внешний скрипт** `scripts/sync-portfolio.mjs`
+  (Zerion + MOEX + курсы + история) — не только из-за CPU, но и потому что
+  **с egress-IP Cloudflare Zerion отдаёт 429** (см. §10). Скрипт пишет готовый
+  `snapshot` в KV, Worker его только читает.
 
 ### 4.2. Размер ответа: ~18.9 KB
 
@@ -106,18 +112,18 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 Поэтому клиентский код дашборда разбит на **два файла**:
 
-| Файл | Размер | Содержимое |
+| Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~8 KB | разметка + CSS |
-| `/dash.js` | ~17.1 KB | основная логика рендера |
+| HTML-оболочка (`/`) | ~8.5 KB | разметка + CSS |
+| `/dash.js` | ~17.8 KB | основная логика рендера |
 | `/dash2.js` | ~10.8 KB | курсы, donut/legend, история, ручные активы |
 
-И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8 KB),
+И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной
 категории** (все 150 пулов одним JSON ≈ 29 KB — не проходят).
 
 > ⚠️ **Правило: при любом изменении клиентского JS проверяй байт-размер через
-> `Buffer.byteLength(code, 'utf8')` и держи запас от 18 880.** См. HANDBOOK.md §3.
+> `Buffer.byteLength(code, 'utf8')` и держи запас от 18 880.** См. HANDBOOK.md §3.1.
 
 ---
 
@@ -133,29 +139,33 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 Браузер → GET /api/rates       → курсы из KV
 Браузер → GET /api/history     → история стоимости из KV
 Браузер → GET /api/defirates   → APR/TVL позиций (regex-извлечение из KV-чанков)
+Браузер → GET /api/rf          → РФ-watchlist из KV
 ```
 
 Всё рендерится **в браузере**. Worker на этих запросах делает почти ноль работы
 (только чтение KV + отдача строки).
 
-### 5.2. Обновление данных (крон каждые 15 мин)
+### 5.2. Внешний синк портфеля (GitHub Actions, каждые 15 мин)
 
-`wrangler.toml` → `scheduled()` в `src/index.js`:
+`.github/workflows/sync-portfolio.yml` → `scripts/sync-portfolio.mjs`:
 
 ```
-refreshAll(env)            → Zerion API (портфели) + rfWalletSnapshot (РФ) → KV snapshot
-                            + saveHistoryPoint (точка истории {t,total,mcap} → KV history)
-ensureRF(env)              → MOEX ISS (РФ-инструменты) → KV rf (раз в час по TTL)
-refreshRates(env)          → CoinGecko/ЦБ/F&G → KV rates
+refreshRates(env)          → CoinGecko/Coinbase/MOEX/CBR/F&G → KV rates
+refreshAll(env)            → Zerion portfolio+positions (2 кошелька, + Aave Health Factor)
+                           → rfWalletSnapshot(env): MOEX AKMMA (₽) + ручные активы (KV manual)
+                           → KV snapshot + точка истории {t,total,mcap} → KV history
+ensureRF(env)              → MOEX watchlist РФ-инструментов (раз в час по TTL) → KV rf
 ```
 
-`refreshAll` идёт в Zerion с ретраями на 429, позиции фильтруются
-(`flags.displayable !== false` — иначе aToken-расписки двойят сумму).
-Aave V3 Health Factor считается **on-chain** через `eth_call getUserAccountData`.
+- Запускается с IP GitHub Actions (Azure) — там Zerion и CoinGecko доступны (200).
+- Пишет KV через **Cloudflare REST API** (`/accounts/{acc}/storage/kv/namespaces/{ns}/values/{key}`),
+  адаптер `env.DATA.get/put` собирается в скрипте.
+- Локальный запуск — см. HANDBOOK.md §1.
+- **Почему не в Worker'е:** см. §10 (Zerion 429 `freeorgip` с общих egress-IP Cloudflare).
 
-### 5.3. Пулы (внешний синк, раз в час)
+### 5.3. Внешний синк пулов (GitHub Actions, раз в час)
 
-GitHub Actions `.github/workflows/sync-pools.yml` → `scripts/sync-pools.mjs`:
+`.github/workflows/sync-pools.yml` → `scripts/sync-pools.mjs`:
 
 ```
 fetch yields.llama.fi/pools (10.9 MB)
@@ -164,8 +174,34 @@ fetch yields.llama.fi/pools (10.9 MB)
   → renderPoolsPage (HTML-оболочка)
   → renderApiJsonCategory (JSON на категорию)
   → buildRates (APR/TVL по протоколам, по сетям)
-  → wrangler kv key put --remote (всё в KV)
+  → npx wrangler kv key put --binding DATA ... --remote (всё в KV)
 ```
+
+### 5.4. Крон Worker'а (каждые 15 мин)
+
+`wrangler.toml` → `scheduled()` в `src/index.js`:
+
+```
+ensureRF(env)   → только РФ-watchlist (/api/rf) через MOEX ISS по HTTP (TTL 1 час)
+```
+
+Портфель и курсы воркер **не** обновляет — это делает `sync-portfolio.mjs`.
+Причина: с IP Cloudflare Zerion отвечает 429, а CoinGecko — 429 Rate Limit.
+
+### 5.5. `/api/refresh` (кнопка Refresh на дашборде)
+
+```
+GET /api/refresh:
+  - возвращает текущий snapshot из KV (свежесть — до 15 мин, её обеспечивает GH-синк)
+  - в waitUntil: ensureRF(env)
+  - если задан секрет Worker'а GITHUB_DISPATCH_TOKEN — шлёт
+    POST /repos/leonidengel/investsite/actions/workflows/sync-portfolio.yml/dispatches
+    (мгновенный запуск CI-синка). Без токена — просто отдаёт snapshot.
+```
+
+`refreshAll` из воркера **не вызывается** (иначе 429 от Zerion затёрли бы хороший
+снапшот ошибками). `getSnapshot` при пустом KV возвращает
+`{updatedAt, wallets: [], error: "snapshot not synced yet"}` — тоже без вызова Zerion.
 
 ---
 
@@ -175,14 +211,15 @@ fetch yields.llama.fi/pools (10.9 MB)
 
 | Кошелёк | Адрес / источник | Валюта карточки |
 |---|---|---|
-| **Rabby wallet** | `0x8d95…e2f1` (Zerion) | USD |
-| **Tangem wallet** | `0x074A…AbEb` (Zerion) | USD |
+| **Rabby wallet** | `0x8d957ca626df9280dc0662f39fc76d4f250ae2f1` (Zerion) | USD |
+| **Tangem wallet** | `0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb` (Zerion; изменён 2026-11-04, старый `0x374d…577b` не используется) | USD |
 | **Russian Stocks** | синтетический (MOEX), 20 паёв АКММ | **RUB** |
 
 Russian Stocks — **не блокчейн**, считается в `rfWalletSnapshot()`:
 - AKMMA: цена пая INAV × 20 → ₽ (показывается в рублях)
-- Ручные активы (золото/наличные, добавляются через ➕ Add asset): units × priceRub → ₽
-- Для общего donut (в USD) конвертируется через курс USDT→₽ (`valueUsd`, `categoriesUsd`)
+- Ручные активы (золото/наличные, добавляются через ➕ Add asset, удаляются через ✕ в строке):
+  units × priceRub → ₽. Хранятся в KV `manual`.
+- Для общего donut (в USD) конвертируется через курс USDT→₽ (`valueUsd`, `categoriesUsd`).
 
 ### Нетто-донат (важная логика!)
 
@@ -215,10 +252,10 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 
 | Ключ | Кто пишет | Что хранит |
 |---|---|---|
-| `snapshot` | крон (refreshAll) | портфели кошельков (для `/api/data`) |
-| `rates` | крон (refreshRates) | курсы + F&G + mcap (TTL 5 мин в коде) |
-| `rf` | крон (ensureRF, раз в час) | РФ-инструменты watchlist |
-| `history` | крон (saveHistoryPoint) | массив `{t, total, mcap}[]`, cap 4000 точек |
+| `snapshot` | sync-portfolio.mjs (GH Actions) | портфели кошельков (для `/api/data`) |
+| `rates` | sync-portfolio.mjs (fallback — воркер при TTL>20м) | курсы + F&G + mcap (TTL 20 мин) |
+| `rf` | ensureRF (воркер, крон) / sync-portfolio | РФ-инструменты watchlist |
+| `history` | sync-portfolio.mjs | массив `{t, total, mcap}[]`, cap 4000 точек |
 | `manual` | `/api/manual` POST/DELETE | ручные активы Russian Stocks |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
 | `poolsIndex` | sync-pools.mjs | `{updatedAt, cats:[...]}` для `/api/pools` |
@@ -228,8 +265,9 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `defiRates` | sync-pools.mjs | индекс сетей ставок |
 | `defiRates:{chain}` | sync-pools.mjs | APR/TVL по протоколам, на сеть |
 
-> KV имеет **eventual consistency** (~до 60 сек). После `kv key delete`/`put`
+> KV имеет **eventual consistency** (~до 60 сек). После `kv key put`/REST-записи
 > старое значение может отдаваться ещё около минуты. Это норма, не баг.
+> Особенно актуально после записи из синк-скриптов.
 
 ---
 
@@ -245,31 +283,34 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `GET /api/history?days=7` | история стоимости (точки `{t,total,mcap}`) |
 | `GET /api/pools` | индекс категорий `{updatedAt, cats}` |
 | `GET /api/pools?cat=blueChip` | пулы одной категории |
-| `GET /api/defirates?q=Сеть~проект~символ,...` | APR/TVL позиций (regex из KV-чанков) |
+| `GET /api/defirates?q=Сеть~проект~символ,...` | APR/TVL позиций |
 | `GET /api/rf?class=stocks` | РФ-инструменты (опционально по классу) |
 | `GET /api/manual` | список ручных активов |
 | `POST /api/manual` | добавить `{symbol,name,units,priceRub}` |
 | `DELETE /api/manual?id=` | удалить ручной актив |
-| `GET /api/refresh` | принудительно обновить портфели+курсы (фоном) |
+| `GET /api/refresh` | вернуть текущий snapshot из KV (+ опц. dispatch GH-синка; ensureRF в фоне) |
 
 ---
 
-## 10. Внешние API (все бесплатные, без ключей кроме Zerion)
+## 10. Внешние API и их состояние (проверено 2026-12-19)
 
-| Источник | Что берём | Зачем | Лимиты/нюансы |
-|---|---|---|---|
-| **Zerion** (ключ) | портфели кошельков | основной данные | тариф Developer; нужен `ZERION_API_KEY`; 429 → ретраи |
-| **CoinGecko** | BTC/ETH/USDT/USDC + total mcap | блок Markets | рейт-лимитит IP Cloudflare на `/global` → fallback Coinpaprika |
-| **Coinpaprika** | total market cap | fallback mcap | работает с IP Cloudflare |
-| **Coinbase** | BTC/ETH spot | fallback цен | — |
-| **MOEX ISS** | РФ-бумаги + USD/RUB | Russian Stocks, fallback USDT→₽ | per-security запросы |
-| **cbr-xml-daily.ru** | USD/EUR/GBP → ₽ | курсы ЦБ | зеркало ЦБ РФ |
-| **alternative.me** | Fear & Greed | блок Markets | — |
-| **DefiLlama yields** | дамп пулов + chart | горячие пулы | дамп 10.9 MB (вне Worker); 429 → ретраи |
-| **Aave V3 (RPC)** | Health Factor | карточки лендинга | on-chain `eth_call` |
+| Источник | Что берём | Статус с IP Cloudflare Worker'а | Статус с Mac / GH Actions | Нюанс |
+|---|---|---|---|---|
+| **Zerion** (ключ) | портфели кошельков | ❌ **429** `Too many free organizations` (лимит `freeorgip`) | ✅ 200 | поэтому синк в GH Actions; воркер к Zerion не ходит |
+| **MOEX ISS** | РФ-бумаги, USD/RUB | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | везде `http://iss.moex.com/iss` |
+| **CoinGecko** | BTC/ETH/USDT/USDC, total mcap | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
+| **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
+| **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
+| **Coinbase** | BTC/ETH spot | ✅ 200 | ✅ | fallback цен |
+| **cbr-xml-daily.ru** | USD/EUR/GBP → ₽ | ✅ 200 | ✅ | зеркало ЦБ РФ |
+| **alternative.me** | Fear & Greed | ✅ 200 | ✅ | — |
+| **DefiLlama yields** | дамп пулов + chart | (в воркере не используется) | ✅ | только sync-pools.mjs (10.9 MB) |
+| **Aave V3 (RPC)** | Health Factor | — (делает GH-синк) | ✅ | on-chain `eth_call` |
 
-> BestChange API **публично недоступен** (таймаут/геоблок). Пары USDT/RUB
-> удалены на Binance/Bybit/OKX/KuCoin/MEXC/WhiteBIT. Поэтому USDT→₽ берём с CoinGecko.
+> Zerion: тариф developer: 2000 запросов/сутки, 3/сек, плюс `freeorgip` — «слишком много
+> бесплатных организаций с одного IP» (все egress-IP Cloudflare). BestChange API
+> публично недоступен; пары USDT/RUB удалены с крупных бирж → USDT→₽ через CoinGecko
+> (+ fallback MOEX USD/RUB по HTTP).
 
 ---
 
@@ -277,13 +318,14 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 
 | Workflow | Триггер | Что делает |
 |---|---|---|
-| `deploy-worker.yml` | push в main / вручную | `npx wrangler deploy` (деплой Worker'а) |
-| `sync-pools.yml` | cron `17 * * * *` / push / вручную | `node scripts/sync-pools.mjs` (обновление пулов) |
+| `deploy-worker.yml` | push в main / вручную | `npx wrangler deploy` (деплой Worker'а «portfolio») |
+| `sync-portfolio.yml` | cron `*/15 * * * *` / вручную | `node scripts/sync-portfolio.mjs` (портфель+курсы+история+rf) |
+| `sync-pools.yml` | cron `17 * * * *` / push / вручную | `node scripts/sync-pools.mjs` (пулы) |
 
-Нужные секреты в GitHub (см. ACCESS.md): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+Секреты GitHub Actions (см. ACCESS.md):
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ZERION_API_KEY`.
 
-> Worker `lp` деплоится **вручную** (`cd lp && npx wrangler deploy`) — для него
-> авто-деплоя нет, т.к. это статичная заглушка.
+> Worker `lp` деплоится **вручную** (`cd lp && npx wrangler deploy` с API-токеном в env).
 
 ---
 
@@ -295,8 +337,9 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 2. **Чанкинг всего тяжёлого.** Данные разбиты на куски < 18.9 KB: курсы — отдельно,
    история — отдельно, пулы — по категориям, ставки — по сетям.
 
-3. **Внешний синк для тяжёлой работы.** Дамп DefiLlama парсится в CI, не в Worker'е.
-   Worker — тонкий отдающий слой.
+3. **Внешний синк для тяжёлой работы и для «залипающих» API.** Дамп DefiLlama
+   парсится в CI; Zerion и CoinGecko опрашиваются из CI (Azure-IP), т.к. с egress-IP
+   Cloudflare они отдают 429. Worker — тонкий отдающий слой (только KV).
 
 4. **Нетто-донат.** Долг вычитается из DeFi, чтобы верхняя сумма = донату.
    Долг показывается отдельно, не «прячется».
@@ -306,3 +349,17 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 
 6. **Деградация, не падение.** Все внешние вызовы — с ретраями и fallback-источниками.
    Лучше стейл-кэш, чем ошибка.
+
+7. **Не портить снапшот.** Воркер никогда не вызывает Zerion (429) и не перезаписывает
+   снапшот/курсы неполными данными; источники, доступные из воркера (MOEX HTTP,
+   Coinbase, CBR, CoinLore), работают как fallback.
+
+---
+
+## 13. Особенности окружения (Mac)
+
+- **DNS-блок workers.dev:** с сети этого Mac `*.workers.dev` не резолвится обычным DNS
+  (публичный DoH резолвит). Для проверок — `curl --resolve host:443:<IP из DoH>`.
+  См. HANDBOOK.md §1.
+- **wrangler OAuth протух** (2026-08-01). Деплой — через `CLOUDFLARE_API_TOKEN` в env.
+- Секреты: `credentials/` и `HANDOFF.md` (в `.gitignore`).
