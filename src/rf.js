@@ -7,7 +7,9 @@
 import { RF_WATCHLIST, RF_WALLET } from "./config.js";
 import { getUsdtRub } from "./rates.js";
 
-const ISS = "https://iss.moex.com/iss";
+// MOEX с 2026 отдаёт сертификат «Russian Trusted Sub CA» — Cloudflare его не доверяет
+// (ошибка 526), поэтому ходим по HTTP (порт 80): данные те же, публичные.
+const ISS = "http://iss.moex.com/iss";
 const KV_RF = "rf"; // { updatedAt, items: [...] }
 
 const base = "iss.meta=off&iss.only=securities,marketdata";

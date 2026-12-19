@@ -10,7 +10,10 @@
 // кэш, если он свежий (< 5 мин), иначе обновляет на лету.
 
 const KV_KEY = "rates";
-const TTL_MS = 5 * 60 * 1000;
+// Курсы обновляет внешний синк (scripts/sync-portfolio.mjs, раз в 15 мин, с IP GitHub-раннера,
+// где CoinGecko доступен). С IP Cloudflare CoinGecko отдаёт 429, поэтому TTL > 15 мин —
+// воркер отдаёт курсы из KV и не перезаписывает их неполными fallback-данными.
+const TTL_MS = 20 * 60 * 1000;
 
 const UA = { "User-Agent": "Mozilla/5.0 (compatible; investsite/1.0)", Accept: "application/json" };
 
@@ -35,7 +38,9 @@ async function fetchRetry(url, tries = 3) {
   for (let i = 0; i < tries; i++) {
     const r = await fetch(url, { headers: UA }).catch(() => null);
     if (r && (r.status === 200 || r.status === 404)) return r;
-    await new Promise((res) => setTimeout(res, 1200 * (i + 1)));
+    // 4xx (кроме 429) — постоянная ошибка (402/403 и т.п.), ретраить смысла нет
+    if (r && r.status >= 400 && r.status < 500 && r.status !== 429) return null;
+    if (i < tries - 1) await new Promise((res) => setTimeout(res, 800 * (i + 1)));
   }
   return null;
 }
@@ -63,9 +68,10 @@ async function fetchPx() {
       try { const j = await ce.json(); if (j.data?.amount) ethUsd = Number(j.data.amount); } catch (e) {}
     }
   }
-  // USDT/USDC→RUB: если CoinGecko не дал — берём USD/RUB с MOEX (USDT≈USD)
+  // USDT/USDC→RUB: если CoinGecko не дал — берём USD/RUB с MOEX (USDT≈USD).
+  // MOEX — по HTTP (HTTPS-сертификат «Russian Trusted Sub CA» не доверяется Cloudflare).
   if (usdtRub == null || usdcRub == null) {
-    const moex = await fetchRetry("https://iss.moex.com/iss/engines/currency/markets/selt/boards/CETS/securities/USD000UTSTOM.json?iss.meta=off&iss.only=marketdata&marketdata.columns=SECID,LAST");
+    const moex = await fetchRetry("http://iss.moex.com/iss/engines/currency/markets/selt/boards/CETS/securities/USD000UTSTOM.json?iss.meta=off&iss.only=marketdata&marketdata.columns=SECID,LAST");
     if (moex) {
       try {
         const j = await moex.json();
@@ -92,13 +98,22 @@ export async function fetchMcap() {
     } catch (e) {}
   }
   const p = await fetchRetry("https://api.coinpaprika.com/v1/global");
-  if (!p) return null;
-  try {
-    const j = await p.json();
-    return j.market_cap_usd != null ? Math.round(j.market_cap_usd) : null;
-  } catch (e) {
-    return null;
+  if (p) {
+    try {
+      const j = await p.json();
+      if (j.market_cap_usd != null) return Math.round(j.market_cap_usd);
+    } catch (e) {}
   }
+  // Fallback 2: CoinLore (Coinpaprika отдаёт 402 payment_required с IP Cloudflare)
+  const cl = await fetchRetry("https://api.coinlore.net/api/global/");
+  if (cl) {
+    try {
+      const j = await cl.json();
+      const usd = (Array.isArray(j) ? j[0] : j)?.total_mcap;
+      if (usd != null) return Math.round(usd);
+    } catch (e) {}
+  }
+  return null;
 }
 
 export async function fetchRates() {

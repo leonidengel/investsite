@@ -1,0 +1,28 @@
+name: Sync Portfolio
+
+# Обновляет снапшот портфеля, курсы, историю и РФ-watchlist в Cloudflare KV каждые 15 минут.
+# Запросы к Zerion и CoinGecko делает CI, а не Worker: с общих egress-IP Cloudflare
+# Zerion отвечает 429 («Too many free organizations»), CoinGecko — 429 Rate Limit.
+# Секреты: ZERION_API_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {} # ручной запуск (и кнопка Refresh на дашборде, если задан GITHUB_DISPATCH_TOKEN)
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync portfolio to KV
+        env:
+          ZERION_API_KEY: ${{ secrets.ZERION_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/sync-portfolio.mjs

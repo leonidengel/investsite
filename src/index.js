@@ -1,6 +1,6 @@
 import { WALLETS, STABLECOIN_SYMBOLS } from "./config.js";
 import { refreshRF, getRF, rfWalletSnapshot } from "./rf.js";
-import { getRates, refreshRates } from "./rates.js";
+import { getRates } from "./rates.js";
 import { DASHBOARD_HTML, DASHBOARD_JS, DASHBOARD_JS2 } from "./dashboard.js";
 
 const KV_KEY = "snapshot";
@@ -115,7 +115,9 @@ async function aaveHealth(walletAddress, positions) {
 }
 
 // ---------- Обновление и кэш (портфель) ----------
-async function refreshAll(env) {
+// Экспортируется для внешнего синка (scripts/sync-portfolio.mjs): с IP Cloudflare
+// Zerion отвечает 429 («Too many free organizations»), поэтому синк идёт из CI/с Mac.
+export async function refreshAll(env) {
   const apiKey = env.ZERION_API_KEY;
   if (!apiKey) {
     const empty = { updatedAt: new Date().toISOString(), error: "ZERION_API_KEY не задан", wallets: [] };
@@ -198,13 +200,15 @@ async function saveHistoryPoint(env, wallets) {
 async function getSnapshot(env) {
   const raw = await env.DATA.get(KV_KEY);
   if (raw) return JSON.parse(raw);
-  return refreshAll(env);
+  // Снапшот строит внешний синк (GH Actions). Воркер сам к Zerion не ходит:
+  // с общего egress-IP Cloudflare он получает 429 и испортил бы снапшот ошибками.
+  return { updatedAt: new Date().toISOString(), wallets: [], error: "snapshot not synced yet" };
 }
 
 // Фоновое обновление РФ (из waitUntil, чтобы не тормозить ответ)
 const RF_TTL = 60 * 60 * 1000;
 
-async function ensureRF(env) {
+export async function ensureRF(env) {
   try {
     const snap = await getRF(env);
     const age = Date.now() - new Date(snap.updatedAt).getTime();
@@ -245,9 +249,10 @@ function poolsFallback() {
 // ---------- Обработчики ----------
 export default {
   async scheduled(_event, env) {
-    await refreshAll(env); // портфель — каждые 15 мин
-    await ensureRF(env); // РФ-инструменты (раз в час). Пулы обновляет sync-pools.mjs
-    await refreshRates(env).catch((e) => console.log("rates:", e.message)); // курсы + страх/жадность
+    // Внимание: портфель и курсы обновляет внешний синк (scripts/sync-portfolio.mjs,
+    // GitHub Actions каждые 15 мин) — с IP Cloudflare Zerion отвечает 429.
+    // Здесь только РФ-watchlist (/api/rf): MOEX по HTTP воркеру доступен.
+    await ensureRF(env);
   },
 
   async fetch(request, env, ctx) {
@@ -255,9 +260,25 @@ export default {
     const json = (o) => Response.json(o);
     try {
       if (url.pathname === "/api/refresh") {
-        const snap = await refreshAll(env);
-        ctx.waitUntil(Promise.all([ensureRF(env), refreshRates(env).catch(() => null)]));
-        return json(snap);
+        // Портфель синкает CI, воркер наружу к Zerion не ходит.
+        // Если задан GH-токен — просим GitHub Actions синкнуть прямо сейчас (опционально),
+        // иначе просто отдаём текущий снапшот (свежесть — до 15 мин, крон синка).
+        ctx.waitUntil(ensureRF(env));
+        if (env.GITHUB_DISPATCH_TOKEN) {
+          ctx.waitUntil(fetch(
+            "https://api.github.com/repos/leonidengel/investsite/actions/workflows/sync-portfolio.yml/dispatches",
+            {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer " + env.GITHUB_DISPATCH_TOKEN,
+                Accept: "application/vnd.github+json",
+                "User-Agent": "investsite-worker",
+              },
+              body: JSON.stringify({ ref: "main" }),
+            }
+          ).catch(() => null));
+        }
+        return json(await getSnapshot(env));
       }
       if (url.pathname === "/api/data") {
         return json(await getSnapshot(env));
