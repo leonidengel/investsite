@@ -14,7 +14,8 @@ _Обновлено: 2026-12-19._
   - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
     (KV `manual`, `/api/manual`; `updateSnapshotRF` сразу обновляет снапшот).
 - **Full Portfolio** (нижний блок в паре с Russian Instruments): стоимость портфеля, изменение и
-  график за 1D/7D/30D (`/api/history` прореживается до ≤200 точек); история теперь пишет `mcap`
+  график за 30 дней (`/api/history` прореживается до ≤200 точек) + инфографика Own funds / Borrowed
+  (свои vs заёмные средства, % и суммы); история теперь пишет `mcap`
   (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`).
 - **Внешний синк портфеля** (2026-12-19): `scripts/sync-portfolio.mjs` + `.github/workflows/sync-portfolio.yml`,
   cron `*/15`. Причина: с egress-IP Cloudflare Zerion отдаёт 429 (`freeorgip`), CoinGecko — 429.

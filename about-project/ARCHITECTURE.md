@@ -16,7 +16,8 @@
   курсы валют/индекс страха и жадности, история стоимости портфеля, карточки
   позиций с APR/Health Factor. Внизу — две колонки: **Russian Instruments**
   (watchlist MOEX, `/api/rf`: акции/ОФЗ/паи, рендер в `/dash3.js` → `rfHtml()`)
-  и **Full Portfolio** (стоимость, изменение, график 1D/7D/30D → `fpHtml()`).
+  и **Full Portfolio** (стоимость, изменение, график за 30 дней + инфографика
+  Own funds / Borrowed → `fpHtml()`).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
 
@@ -116,10 +117,10 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~10.4 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~10.8 KB | разметка + CSS |
 | `/dash.js` | ~17.8 KB | основная логика рендера |
 | `/dash2.js` | ~9.8 KB | курсы, donut/legend, история, ручные активы |
-| `/dash3.js` | ~7.8 KB | Russian Instruments + Full Portfolio (график), старт поллинга |
+| `/dash3.js` | ~8.7 KB | Russian Instruments + Full Portfolio (график + Own/Borrowed), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной

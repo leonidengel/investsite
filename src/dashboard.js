@@ -134,12 +134,17 @@ export const DASHBOARD_HTML = `<!doctype html>
   .rf-det { color:#66718a; font-size:12px; }
   .rf-det b { color:#1b2433; font-weight:600; }
   .rf-err { color:#dc2626; font-size:11px; }
-  .fp-tabs { display:flex; gap:6px; margin:8px 0 12px; }
-  .fp-tab { border:1px solid #e4e8f0; background:#fff; color:#66718a; padding:5px 12px; border-radius:8px;
-            font-size:12px; cursor:pointer; font-family:inherit; }
-  .fp-tab.active { background:#eef2ff; color:#3b6ef5; border-color:#3b6ef5; font-weight:600; }
   .fp-sub { color:#8b93a7; font-size:12px; margin:-4px 0 2px; }
   .fp-empty { color:#8b93a7; font-size:13px; padding:18px 0; }
+  .fp-own { margin-top:14px; padding-top:12px; border-top:1px dashed #e4e8f0; }
+  .fp-own-title { font-size:11px; color:#8b93a7; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+  .fp-own-bar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:#eef1f6; }
+  .fp-own-bar .own { background:#3ddc84; height:100%; }
+  .fp-own-bar .debt { background:#ff7a9c; height:100%; }
+  .fp-own-leg { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:9px; font-size:12px; color:#66718a; }
+  .fp-own-leg b { color:#1b2433; }
+  .fp-own-leg .fp-val { color:#8b93a7; margin-left:4px; }
+  .fp-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
 </style></head><body>
 <div class="wrap">
   <h1>📊 Invest Portfolio</h1>
@@ -732,8 +737,7 @@ function rfHtml() {
     .catch(function () { box.innerHTML = ""; });
 }
 
-// --- Full Portfolio: общий обзор (стоимость, изменение за период, график) ---
-var FP_DAYS = 30;
+// --- Full Portfolio: общий обзор (стоимость, изменение, график за 30 дней, свои/заёмные) ---
 function fpSpark(hist) {
   var W = 520, H = 170, P = 10;
   var vals = hist.map(function (p) { return p.total; });
@@ -758,41 +762,55 @@ function fpSpark(hist) {
     '<circle cx="' + x(vals.length - 1).toFixed(1) + '" cy="' + y(vals[vals.length - 1]).toFixed(1) + '" r="4" fill="' + col + '"/>' +
     "</svg>";
 }
-function fpHtml(days) {
-  if (days) FP_DAYS = days;
+function fpHtml() {
   var box = document.getElementById("fullWrap");
   if (!box) return;
-  fetch("/api/history?days=" + FP_DAYS)
-    .then(function (r) { return r.json(); })
-    .then(function (hist) {
-      hist = (hist || []).filter(function (p) { return p && p.total != null; });
-      var tabs = [[1, "1D"], [7, "7D"], [30, "30D"]].map(function (t) {
-        return '<button class="fp-tab' + (FP_DAYS === t[0] ? " active" : "") + '" data-days="' + t[0] + '">' + t[1] + "</button>";
-      }).join("");
-      var html = '<div class="card comb"><div class="head"><b>Full Portfolio</b> <span class="ok">ALL</span>' +
-        (hist.length ? '<span class="time">updated ' + timeAgo(new Date(hist[hist.length - 1].t).toISOString()) + "</span>" : "") +
-        '</div><div class="fp-tabs">' + tabs + "</div>";
-      if (hist.length < 2) {
-        html += '<div class="fp-empty">Not enough history yet — points are collected every ~15 min.</div>';
-      } else {
-        var first = hist[0].total, last = hist[hist.length - 1].total;
-        var diff = last - first, pct = first ? diff / first * 100 : 0;
-        var up = diff >= 0;
-        var spanDays = Math.max(1, Math.round((hist[hist.length - 1].t - hist[0].t) / 86400000));
-        html += '<div class="total-row"><span class="total big">' + fmtUSD(last) + "</span> " +
-          '<span class="chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") + Math.abs(pct).toFixed(2) + "%</span></div>" +
-          '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanDays + " day" + (spanDays === 1 ? "" : "s") +
-          " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div>" +
-          fpSpark(hist);
+  Promise.all([
+    fetch("/api/history?days=30").then(function (r) { return r.json(); }),
+    fetch("/api/data").then(function (r) { return r.json(); }).catch(function () { return null; }),
+  ]).then(function (arr) {
+    var hist = (arr[0] || []).filter(function (p) { return p && p.total != null; });
+    var snap = arr[1];
+    var comb = snap && snap.wallets && snap.wallets.length ? combined(snap) : null;
+    var html = '<div class="card comb"><div class="head"><b>Full Portfolio</b> <span class="ok">ALL</span>' +
+      (hist.length ? '<span class="time">updated ' + timeAgo(new Date(hist[hist.length - 1].t).toISOString()) + "</span>" : "") +
+      "</div>";
+    if (hist.length < 2) {
+      html += '<div class="fp-empty">Not enough history yet — points are collected every ~15 min.</div>';
+    } else {
+      var first = hist[0].total, last = hist[hist.length - 1].total;
+      var shown = comb && comb.total ? comb.total : last;
+      var diff = last - first, pct = first ? diff / first * 100 : 0;
+      var up = diff >= 0;
+      var spanDays = Math.max(1, Math.round((hist[hist.length - 1].t - hist[0].t) / 86400000));
+      html += '<div class="total-row"><span class="total big">' + fmtUSD(shown) + "</span> " +
+        '<span class="chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") + Math.abs(pct).toFixed(2) + "%</span></div>" +
+        '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanDays + " day" + (spanDays === 1 ? "" : "s") +
+        " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div>" +
+        fpSpark(hist);
+    }
+    // Инфографика: свои средства vs заёмные (borrowed). Own = нетто-стоимость портфеля.
+    if (comb) {
+      var borrowed = comb.cats.borrowed || 0;
+      var own = comb.total || 0;
+      var gross = own + borrowed;
+      if (gross > 0) {
+        var ownPct = own / gross * 100, borPct = borrowed / gross * 100;
+        html += '<div class="fp-own"><div class="fp-own-title">Funds structure</div>' +
+          '<div class="fp-own-bar">' +
+          '<div class="own" style="width:' + ownPct.toFixed(2) + '%"></div>' +
+          '<div class="debt" style="width:' + borPct.toFixed(2) + '%"></div></div>' +
+          '<div class="fp-own-leg">' +
+          '<div><span class="fp-dot" style="background:#3ddc84"></span>Own funds <b>' + ownPct.toFixed(1) + "%</b>" +
+          '<span class="fp-val">' + fmtUSD(own) + "</span></div>" +
+          '<div><span class="fp-dot" style="background:#ff7a9c"></span>Borrowed <b>' + borPct.toFixed(1) + "%</b>" +
+          '<span class="fp-val">' + fmtUSD(borrowed) + "</span></div>" +
+          "</div></div>";
       }
-      html += "</div>";
-      box.innerHTML = html;
-      var tabsEl = box.querySelectorAll(".fp-tab");
-      for (var i = 0; i < tabsEl.length; i++) {
-        tabsEl[i].onclick = function () { fpHtml(Number(this.getAttribute("data-days"))); };
-      }
-    })
-    .catch(function () {});
+    }
+    html += "</div>";
+    box.innerHTML = html;
+  }).catch(function () {});
 }
 
 // Контейнеры (история, карточка Other assets) создаёт render() из /dash.js
