@@ -119,8 +119,8 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 |---|---|---|
 | HTML-оболочка (`/`) | ~10.8 KB | разметка + CSS |
 | `/dash.js` | ~17.8 KB | основная логика рендера |
-| `/dash2.js` | ~9.8 KB | курсы, donut/legend, история, ручные активы |
-| `/dash3.js` | ~8.7 KB | Russian Instruments + Full Portfolio (график + Own/Borrowed), старт поллинга |
+| `/dash2.js` | ~8.5 KB | курсы, F&G-виджет, donut/legend, история, ручные активы |
+| `/dash3.js` | ~8.6 KB | Russian Instruments + Full Portfolio (график + Own/Borrowed), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной
