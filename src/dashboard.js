@@ -226,7 +226,6 @@ function fmtRUB(v) {
   return v.toLocaleString("ru-RU", { maximumFractionDigits: v >= 1000 ? 0 : 2 }) + " ₽";
 }
 function fmtPct(v) { return (Number(v) || 0).toFixed(1) + "%"; }
-function shortAddr(a) { return a.slice(0,6) + "…" + a.slice(-4); }
 function chainName(id) { return CHAIN_NAMES[id] || id; }
 function chgHtml(change) {
   if (change === undefined || change === null) return "";
@@ -397,7 +396,7 @@ function walletCard(w, wi) {
   return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="ok">' + (pf.total ? "OK" : "0") + "</span>" +
     srcLinks(w, "top") + "</div>" +
     '<div class="wtime">' + timeAgo(w.checkedAt) + "</div>" +
-    '<div class="url">' + esc(w.address) + (/^0x/i.test(String(w.address || "")) ? " · " + shortAddr(w.address) : "") + "</div>" +
+    '<div class="url">' + esc(w.address) + "</div>" +
     '<div class="total-row"><span class="total">' + fmt(pf.total) + "</span> " + chgHtml(change) + "</div>" +
     (w.id === "wallet-c" ? "" : defiRow(w.categories, fmt)) + // Other assets — всё Available, без In pools/Debt
     '<h3 class="sec">Assets</h3>' + (lpCards + lendCards + rows || '<div class="err-msg">no assets</div>') + "</div>";
