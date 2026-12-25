@@ -426,7 +426,7 @@ function render(snap) {
     html += '<div class="top-row">' +
       '<div class="card top-card">' +
       '<div id="fullCol"></div>' +
-      '<div class="aw-bottom"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
+      '<div class="aw-bottom">' +
       defiRow(c.cats) +
       portfolioBarHtml(c) + "</div></div>" +
       '<div class="card top-card">' + ratesHtml(MARKETS) + "</div>" +
@@ -583,26 +583,26 @@ function fmtMcap(v) {
   if (v >= 1e9) return "$" + (v / 1e9).toFixed(1) + "B";
   return "$" + Math.round(v / 1e6) + "M";
 }
-// Одна высокая сегментированная полоса состава портфеля (вместо доната + полосы):
-// Stablecoins / Crypto / In DeFi (net) + Borrowed (если есть долг), легенда и Own/Borrowed.
+// Одна высокая полоса: свои средства (синие) → из них в DeFi (светло-синие) → заём (голубые).
+// Сумма сегментов = own + borrowed (gross); шкала процентов — от gross.
 function portfolioBarHtml(c) {
   if (!c) return "";
   var cat = c.cats || {};
   var borrowed = cat.borrowed || 0;
-  var stable = cat.stable || 0, crypto = cat.crypto || 0, defiNet = Math.max((cat.defi || 0) - borrowed, 0);
-  var own = stable + crypto + defiNet;
+  var defiNet = Math.max((cat.defi || 0) - borrowed, 0);
+  var own = (cat.stable || 0) + (cat.crypto || 0) + defiNet;
   var gross = own + borrowed;
   if (!(gross > 0)) return "";
+  var ownOutside = Math.max(own - defiNet, 0);
   var segs = [
-    { label: "Stablecoins", value: stable, color: "#3ddc84" },
-    { label: "Crypto", value: crypto, color: "#7aa2ff" },
-    { label: "In DeFi (net)", value: defiNet, color: "#ffb454" },
-  ];
-  if (borrowed > 0) segs.push({ label: "Borrowed", value: borrowed, color: "#ff7a9c" });
-  segs = segs.filter(function (s) { return s.value > 0; });
+    { label: "Own funds (non-DeFi)", value: ownOutside, color: "#3b6ef5" },
+    { label: "In DeFi (own)", value: defiNet, color: "#8ec5ff", dark: true },
+    { label: "Borrowed", value: borrowed, color: "#38bdf8" },
+  ].filter(function (s) { return s.value > 0; });
   var bar = segs.map(function (s) {
     var pct = s.value / gross * 100;
-    return '<div class="pb-seg" style="width:' + pct.toFixed(2) + '%;background:' + s.color + '" title="' +
+    return '<div class="pb-seg" style="width:' + pct.toFixed(2) + '%;background:' + s.color +
+      (s.dark ? ";color:#0b2a5b;text-shadow:none" : "") + '" title="' +
       esc(s.label) + " " + pct.toFixed(1) + '%">' + (pct >= 12 ? pct.toFixed(0) + "%" : "") + "</div>";
   }).join("");
   var leg = segs.map(function (s) {
@@ -613,7 +613,7 @@ function portfolioBarHtml(c) {
   }).join("");
   return '<div class="pb-wrap"><div class="pb-bar">' + bar + "</div>" +
     '<div class="pb-legend">' + leg + "</div>" +
-    '<div class="pb-foot"><span>Own funds <b>' + (own / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(own) + "</span>" +
+    '<div class="pb-foot"><span>Own funds total <b>' + (own / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(own) + "</span>" +
     "<span>Borrowed <b>" + (borrowed / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(borrowed) + "</span></div></div>";
 }
 // --- Ручные активы (Other assets) ---
