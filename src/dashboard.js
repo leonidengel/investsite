@@ -44,6 +44,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .ok { color:#0e9f6e; font-size:12px; font-weight:600; }
   .err { color:#dc2626; font-size:12px; font-weight:600; }
   .time { margin-left:auto; color:#8b93a7; font-size:11px; }
+  .wtime { color:#8b93a7; font-size:11px; margin:2px 0 3px; }
   .url { color:#8b93a7; font-size:11px; word-break:break-all; margin:6px 0 10px; }
   .warn { background:#fff7e6; border:1px solid #f0d9a8; color:#8a5a00; padding:10px 14px;
           border-radius:10px; margin-bottom:18px; font-size:13px; }
@@ -364,8 +365,8 @@ function lendingCard(l, health) {
 function walletCard(w, wi) {
   var fmt = w.currency === "RUB" ? fmtRUB : fmtUSD; // Russian Stocks — в рублях
   if (!w.ok) {
-    return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="err">ERR</span>' +
-      '<span class="time">' + timeAgo(w.checkedAt) + "</span></div>" +
+    return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="err">ERR</span></div>' +
+      '<div class="wtime">' + timeAgo(w.checkedAt) + "</div>" +
       srcLinks(w, "top") +
       '<div class="url">' + esc(w.address) + "</div>" +
       '<div class="err-msg">' + esc(w.error) + "</div></div>";
@@ -387,8 +388,8 @@ function walletCard(w, wi) {
       '<div class="aval">' + fmt(a.value) + '</div><div class="apct">' + pct.toFixed(1) + "%</div>" +
       (a.manualId ? '<button class="del-asset" data-mid="' + esc(a.manualId) + '" title="Delete asset">✕</button>' : "") + "</div>";
   }).join("");
-  return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="ok">' + (pf.total ? "OK" : "0") + "</span>" +
-    '<span class="time">' + timeAgo(w.checkedAt) + "</span></div>" +
+  return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="ok">' + (pf.total ? "OK" : "0") + "</span></div>" +
+    '<div class="wtime">' + timeAgo(w.checkedAt) + "</div>" +
     srcLinks(w, "top") +
     '<div class="url">' + esc(w.address) + (/^0x/i.test(String(w.address || "")) ? " · " + shortAddr(w.address) : "") + "</div>" +
     '<div class="total-row"><span class="total">' + fmt(pf.total) + "</span> " + chgHtml(change) + "</div>" +
