@@ -138,6 +138,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .src, .refresh { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7;
                    padding:6px 12px; border-radius:8px; background:#fff; cursor:pointer; font-family:inherit; }
   .src:hover, .refresh:hover { background:#f4f7ff; }
+  .refresh:disabled { opacity:.6; cursor:default; }
   .nav-btn { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7; padding:6px 12px;
              border-radius:8px; background:#fff; font-family:inherit; }
   .nav-btn:hover { background:#f4f7ff; }
@@ -435,9 +436,6 @@ function render(snap) {
   snap.wallets.forEach(function(w, i){ html += walletCard(w, i); });
   document.getElementById("cards").innerHTML = html || '<div class="loading">no data</div>';
 }
-document.getElementById("refresh").addEventListener("click", function(){
-  fetch("/api/refresh").then(function(){ location.reload(); });
-});
 // Удаление ручного актива (кнопка ✕ в строке актива)
 document.addEventListener("click", function (e) {
   var b = e.target && e.target.closest ? e.target.closest(".del-asset") : null;
@@ -676,6 +674,30 @@ document.addEventListener("change", function (e) {
     else { c.checked = !c.checked; c.disabled = false; }
   }).catch(function () { c.checked = !c.checked; c.disabled = false; });
 });
+// Кнопка Refresh: запускает GH-синк (workflow_dispatch) и ЖДЁТ обновления snapshot
+// (синк идёт ~20-25с), опрашивая /api/data до ~75с; потом перезагружает страницу.
+(function () {
+  var btn = document.getElementById("refresh");
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    if (btn.disabled) return;
+    var prev = (typeof LAST_UPDATED !== "undefined") ? LAST_UPDATED : null;
+    btn.disabled = true;
+    btn.textContent = "⟳ Refreshing…";
+    function restore() { btn.disabled = false; btn.textContent = "⟳ Refresh now"; }
+    fetch("/api/refresh").then(function (r) { return r.json(); }).then(function (snap) {
+      if (snap && snap.updatedAt && snap.updatedAt !== prev) { location.reload(); return; }
+      var tries = 0;
+      var iv = setInterval(function () {
+        tries++;
+        fetch("/api/data?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) {
+          if (s && s.updatedAt && s.updatedAt !== prev) { clearInterval(iv); location.reload(); }
+          else if (tries >= 25) { clearInterval(iv); restore(); }
+        }).catch(function () { if (tries >= 25) { clearInterval(iv); restore(); } });
+      }, 3000);
+    }).catch(restore);
+  });
+})();
 `;
 
 // ================= DASHBOARD_JS3 (Full Portfolio в 3-й колонке верхнего блока + поллинг) =================

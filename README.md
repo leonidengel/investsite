@@ -35,7 +35,8 @@
   `429 Too many free organizations` (лимит `freeorgip`), CoinGecko — `429 Rate Limit`.
   С IP GitHub Actions они работают (200).
 - **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
-  Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
+  Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу; кнопка показывает «Refreshing…»
+  и опрашивает `/api/data` до ~75 сек, затем перезагружает страницу уже со свежим снапшотом.
 - **Верхний ряд:** два отдельных кубика (карточки) одинаковой ширины — слева `Full Portfolio` (сверху график, снизу итог/статистика и полоса состава портфеля) | справа `Markets`. Ниже — 3 карточки кошельков.
   Markets: виджеты в стиле Dropstab — **Total M.Cap** (значение, изменение за 24ч, график по
   истории mcap), **Fear Index** (статус, таймер, кольцо, 24h/7d ago), **Bitcoin**, **Ethereum**, **USD по ЦБ РФ**

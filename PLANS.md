@@ -28,7 +28,8 @@ _Обновлено: 2026-12-19._
   С IP GitHub Actions всё работает. Скрипт пишет `snapshot`, `rates`, `history`, `rf` в KV через REST API.
   Воркер к Zerion больше не ходит. Крон воркера (`*/15`) дёргает `sync-portfolio.yml`
   и `sync-pools.yml` (если кэш пулов старше ~55 мин) через `workflow_dispatch`
-  (`GITHUB_DISPATCH_TOKEN`) — потому что GitHub `schedule` сильно задерживается.
+  (`GITHUB_DISPATCH_TOKEN`) — потому что GitHub `schedule` сильно задерживается. Кнопка Refresh ждёт
+  завершения синка (опрос `/api/data` до ~75 сек), затем перезагружает страницу.
 - **Горячие пулы**: https://portfolio.leonidengel.workers.dev/pools
   - LP-пары из watchlist (`src/config.js` → POOL_*_TOKENS), топ-50 в категориях
     best blue-chip / stable / fix, APY-окна 24ч/7–180 дней (DefiLlama chart).
