@@ -8,7 +8,7 @@ _Обновлено: 2026-12-19._
   - Zerion API (ключ в `credentials/zerion-key.txt`); кошельки в `src/config.js` → WALLETS:
     Rabby (`0x8d95…`), Tangem (`0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb`, изменён 2026-11-04),
     Other assets (ручные активы, ₽; бывший Russian Stocks; AKMMA и MOEX удалены 2026-12-25).
-  - Общий donut сверху (нетто: DeFi за вычетом долга), активы, курсы, F&G, история, DeBank/Krystal.
+  - В центре верхнего блока — высокая сегментированная полоса состава портфеля (Stablecoins / Crypto / In DeFi (net) / Borrowed, нетто) + Own/Borrowed; активы, курсы, виджеты, история, DeBank/Krystal.
   - Рендер в браузере: worker отдаёт статичную оболочку (`src/dashboard.js` → `/dash.js`, `/dash2.js`),
     браузер тянет `/api/data`, `/api/rates`, `/api/history` из KV.
   - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
@@ -16,8 +16,9 @@ _Обновлено: 2026-12-19._
     галочка `enabled` (PATCH `/api/manual`): снятая — актив виден, но не входит в итог/донат.
 - **Full Portfolio** (3-я колонка верхнего блока «All wallets», вместо старого Portfolio history): стоимость портфеля, изменение и
   годовой график (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек); история теперь пишет `mcap`
-  (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`). Инфографика **Own funds / Borrowed**
-  (свои vs заёмные средства, % и суммы) — под донатом в центральной колонке (`fundsStructHtml` в `/dash2.js`).
+  (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`). Донат и отдельная полоса Funds structure объединены
+  в одну высокую полосу состава портфеля в центре (`portfolioBarHtml` в `/dash2.js`): сектора Stablecoins / Crypto /
+  In DeFi (net) / Borrowed, легенда и строка Own funds / Borrowed.
 - **Total M.Cap**: в `rates` добавлен `mcapSource` (coingecko/coinpaprika/coinlore); в историю mcap
   пишется только при `mcapSource=coingecko` — fallback CoinLore (~3.5% ниже) больше не ломает
   график и 24h change; старые аномалии mcap в истории обнулены.

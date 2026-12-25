@@ -12,7 +12,7 @@
 
 | Сайт | URL | Что это |
 |---|---|---|
-| Дашборд портфеля | https://portfolio.leonidengel.workers.dev | общий donut по 3 кошелькам, активы, курсы, F&G, история, кнопки DeBank/Krystal |
+| Дашборд портфеля | https://portfolio.leonidengel.workers.dev | состав портфеля (высокая сегментированная полоса по секторам), активы, курсы, виджеты, история, кнопки DeBank/Krystal |
 | Горячие пулы | https://portfolio.leonidengel.workers.dev/pools | топ-50 в категориях Blue-chip / Stable / Fix, APY за окна 24ч/7–180 дней |
 | Лендинг (заглушка) | https://lp.leonidengel.workers.dev | заглушка (не развивается) |
 
@@ -36,13 +36,14 @@
   С IP GitHub Actions они работают (200).
 - **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
   Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
-- **Верхний блок «All wallets»:** три колонки одинаковой ширины — `Markets` | `All wallets + donut` | `Full Portfolio`.
+- **Верхний блок «All wallets»:** три колонки одинаковой ширины — `Markets` | `All wallets` (состав портфеля) | `Full Portfolio`.
   Markets: виджеты в стиле Dropstab — **Total M.Cap** (значение, изменение за 24ч, график по
   истории mcap), **Fear Index** (статус, таймер, кольцо, 24h/7d ago), **BTC**, **ETH** и **USDT→₽**
   (курс, изменение за 24ч, недельный график из `/api/charts`) + строки курсов ЦБ. USDC убран. Full Portfolio: стоимость портфеля, изменение и график
   за год из `/api/history?days=365` (дневная история `historyDaily`, ≤400 дней; сырые 15-мин
   точки `history` ~41 день — для коротких окон; ответ прореживается до ≤200 точек).
-  Инфографика Own funds / Borrowed (свои vs заёмные) — под донатом в центральной колонке.
+  В центре — одна высокая полоса состава портфеля (Stablecoins / Crypto / In DeFi (net) / Borrowed),
+  легенда с процентами и суммами + строка Own funds / Borrowed.
 
 ---
 
@@ -60,12 +61,12 @@
 ## Курсы, F&G, история
 
 - Верхний блок: **Markets** (виджеты Total M.Cap, Fear Index, BTC, ETH, USDT→₽; курсы ЦБ USD/EUR/GBP) |
-  **All wallets + donut** | **Full Portfolio** (30-дневный график + Own/Borrowed).
+  **All wallets** (полоса состава) | **Full Portfolio** (годовой график).
 - Источники: CoinGecko (BTC/ETH/USDT, mcap, недельные графики), **BestChange** (USDT→₽ — средневзвешенный
   курс USDT BEP20→Сбербанк, фолбэк — CoinGecko tether/rub), Coinbase (fallback BTC/ETH),
   cbr-xml-daily.ru (курсы ЦБ), alternative.me (F&G), CoinLore (fallback mcap).
   Кэш — KV `rates`/`coinCharts` (TTL 20 мин / 55 мин), обновляет GH-синк.
-- **Нетто-донат:** DeFi показывается за вычетом долга; «All wallets» = сумма сегментов;
+- **Нетто-состав:** DeFi показывается за вычетом долга; «All wallets» = сумма сегментов полосы;
   долг — отдельной красной строкой.
 - **История:** GH-синк пишет точку `{t,total,mcap}` в KV `history` каждые ~15 мин (cap 4000).
 

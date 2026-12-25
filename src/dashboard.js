@@ -89,13 +89,18 @@ export const DASHBOARD_HTML = `<!doctype html>
   .chg { font-size:12px; font-weight:600; }
   .chg.up { color:#0e9f6e; }
   .chg.down { color:#dc2626; }
-  .chart-wrap { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:6px; }
-  .legend { flex:1; min-width:135px; }
-  .li { display:flex; align-items:center; gap:8px; font-size:12px; padding:3px 0; }
-  .dot { width:10px; height:10px; border-radius:3px; flex-shrink:0; }
-  .lname { color:#5a6478; margin-right:4px; }
-  .lpct { color:#1b2433; font-weight:600; }
-  .lval { color:#8b93a7; }
+  .pb-wrap { margin-top:12px; padding-top:12px; border-top:1px dashed #e4e8f0; }
+  .pb-bar { display:flex; height:52px; border-radius:10px; overflow:hidden; background:#eef1f6; }
+  .pb-seg { height:100%; min-width:2px; display:flex; align-items:center; justify-content:center;
+            color:#fff; font-size:12px; font-weight:700; text-shadow:0 1px 1px rgba(0,0,0,.15); }
+  .pb-legend { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px 14px;
+               margin-top:10px; font-size:12px; color:#66718a; }
+  .pb-leg { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; }
+  .pb-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .pb-leg b { color:#1b2433; }
+  .pb-val { color:#8b93a7; margin-left:auto; }
+  .pb-foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:11px; color:#8b93a7; }
+  .pb-foot b { color:#1b2433; }
   h3.sec { font-size:12px; color:#66718a; margin:14px 0 8px; text-transform:uppercase; letter-spacing:.5px; }
   .arow { display:flex; align-items:center; gap:10px; padding:7px 0; border-top:1px solid #f0f2f7; font-size:12px; }
   .lp { border:1px solid #e8ecf4; border-radius:10px; padding:10px 12px; margin:8px 0; background:#fafbff; }
@@ -145,15 +150,6 @@ export const DASHBOARD_HTML = `<!doctype html>
   .err-msg { color:#dc2626; }
   .fp-sub { color:#8b93a7; font-size:12px; margin:-4px 0 2px; }
   .fp-empty { color:#8b93a7; font-size:13px; padding:18px 0; }
-  .fp-own { margin-top:14px; padding-top:12px; border-top:1px dashed #e4e8f0; }
-  .fp-own-title { font-size:11px; color:#8b93a7; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
-  .fp-own-bar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:#eef1f6; }
-  .fp-own-bar .own { background:#3ddc84; height:100%; }
-  .fp-own-bar .debt { background:#ff7a9c; height:100%; }
-  .fp-own-leg { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:9px; font-size:12px; color:#66718a; }
-  .fp-own-leg b { color:#1b2433; }
-  .fp-own-leg .fp-val { color:#8b93a7; margin-left:4px; }
-  .fp-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
 </style></head><body>
 <div class="wrap">
   <h1>📊 Invest Portfolio</h1>
@@ -429,8 +425,7 @@ function render(snap) {
       ratesHtml(MARKETS) +
       '<div class="comb-col"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
       defiRow(c.cats) +
-      '<div class="chart-wrap">' + donut(c.top, 210, 28) + '<div class="legend">' + legend(c.top) + "</div></div>" +
-      fundsStructHtml(c) + "</div>" +
+      portfolioBarHtml(c) + "</div>" +
       '<div class="comb-col" id="fullCol"></div>' +
       "</div></div>";
   }
@@ -587,50 +582,38 @@ function fmtMcap(v) {
   if (v >= 1e9) return "$" + (v / 1e9).toFixed(1) + "B";
   return "$" + Math.round(v / 1e6) + "M";
 }
-// --- Донат и легенда (переехали из /dash.js — вызываются из render после fetch) ---
-function donut(entries, size, thickness) {
-  var total = entries.reduce(function(s,e){ return s + e.value; }, 0);
-  if (!total || !entries.length) return "";
-  var r = (size - thickness) / 2, c = 2 * Math.PI * r, cx = size/2, cy = size/2, offset = 0, segs = "";
-  for (var i = 0; i < entries.length; i++) {
-    var e = entries[i], frac = e.value / total, dash = frac * c;
-    segs += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + e.color + '" stroke-width="' + thickness + '" stroke-dasharray="' + dash + " " + (c - dash) + '" stroke-dashoffset="' + (-offset) + '" transform="rotate(-90 ' + cx + " " + cy + ')"/>';
-    offset += dash;
-  }
-  var center = total >= 1000 ? "$" + Math.round(total).toLocaleString("en-US") : "$" + total.toFixed(2);
-  return '<svg viewBox="0 0 ' + size + " " + size + '" width="' + size + '" height="' + size + '" style="flex-shrink:0">' +
-    '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#eef1f6" stroke-width="' + thickness + '"/>' +
-    segs +
-    '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" fill="#1b2433" font-size="17" font-weight="700">' + center + "</text>" +
-    '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" fill="#8b93a7" font-size="12">total</text></svg>';
-}
-function legend(entries) {
-  var total = entries.reduce(function(s,e){ return s + e.value; }, 0) || 1;
-  return entries.map(function(e){
-    return '<div class="li"><span class="dot" style="background:' + e.color + '"></span>' +
-      '<span class="lname">' + esc(e.label) + '</span>' +
-      '<span class="lpct">' + fmtPct(e.value / total * 100) + '</span>' +
-      '<span class="lval">' + fmtUSD(e.value) + "</span></div>";
-  }).join("");
-}
-// Инфографика «Funds structure» (свои vs заёмные средства) — под донатом в центре
-function fundsStructHtml(c) {
+// Одна высокая сегментированная полоса состава портфеля (вместо доната + полосы):
+// Stablecoins / Crypto / In DeFi (net) + Borrowed (если есть долг), легенда и Own/Borrowed.
+function portfolioBarHtml(c) {
   if (!c) return "";
-  var borrowed = (c.cats && c.cats.borrowed) || 0;
-  var own = c.total || 0;
+  var cat = c.cats || {};
+  var borrowed = cat.borrowed || 0;
+  var stable = cat.stable || 0, crypto = cat.crypto || 0, defiNet = Math.max((cat.defi || 0) - borrowed, 0);
+  var own = stable + crypto + defiNet;
   var gross = own + borrowed;
   if (!(gross > 0)) return "";
-  var ownPct = own / gross * 100, borPct = borrowed / gross * 100;
-  return '<div class="fp-own"><div class="fp-own-title">Funds structure</div>' +
-    '<div class="fp-own-bar">' +
-    '<div class="own" style="width:' + ownPct.toFixed(2) + '%"></div>' +
-    '<div class="debt" style="width:' + borPct.toFixed(2) + '%"></div></div>' +
-    '<div class="fp-own-leg">' +
-    '<div><span class="fp-dot" style="background:#3ddc84"></span>Own funds <b>' + ownPct.toFixed(1) + "%</b>" +
-    '<span class="fp-val">' + fmtUSD(own) + "</span></div>" +
-    '<div><span class="fp-dot" style="background:#ff7a9c"></span>Borrowed <b>' + borPct.toFixed(1) + "%</b>" +
-    '<span class="fp-val">' + fmtUSD(borrowed) + "</span></div>" +
-    "</div></div>";
+  var segs = [
+    { label: "Stablecoins", value: stable, color: "#3ddc84" },
+    { label: "Crypto", value: crypto, color: "#7aa2ff" },
+    { label: "In DeFi (net)", value: defiNet, color: "#ffb454" },
+  ];
+  if (borrowed > 0) segs.push({ label: "Borrowed", value: borrowed, color: "#ff7a9c" });
+  segs = segs.filter(function (s) { return s.value > 0; });
+  var bar = segs.map(function (s) {
+    var pct = s.value / gross * 100;
+    return '<div class="pb-seg" style="width:' + pct.toFixed(2) + '%;background:' + s.color + '" title="' +
+      esc(s.label) + " " + pct.toFixed(1) + '%">' + (pct >= 12 ? pct.toFixed(0) + "%" : "") + "</div>";
+  }).join("");
+  var leg = segs.map(function (s) {
+    var pct = s.value / gross * 100;
+    return '<div class="pb-leg"><span class="pb-dot" style="background:' + s.color + '"></span>' +
+      '<span class="pb-name">' + esc(s.label) + "</span><b>" + pct.toFixed(1) + "%</b>" +
+      '<span class="pb-val">' + fmtUSD(s.value) + "</span></div>";
+  }).join("");
+  return '<div class="pb-wrap"><div class="pb-bar">' + bar + "</div>" +
+    '<div class="pb-legend">' + leg + "</div>" +
+    '<div class="pb-foot"><span>Own funds <b>' + (own / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(own) + "</span>" +
+    "<span>Borrowed <b>" + (borrowed / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(borrowed) + "</span></div></div>";
 }
 // --- Ручные активы (Other assets) ---
 function manualHtml() {
