@@ -34,8 +34,8 @@ _Обновлено: 2026-12-19._
   - Обновляет `scripts/sync-pools.mjs` (GitHub Actions `17 * * * *` / вручную) → KV.
 - **Курсы и рынок**: CoinGecko (+ fallback Coinbase, CBR, CoinLore, alternative.me);
   TTL 20 мин; в Markets — виджеты в стиле Dropstab: Total M.Cap (значение, 24h change, график 7д) и Fear Index (сверху первые два), затем BTC, ETH и USDT→₽ (курс, 24h change, недельный график, KV `coinCharts` + `/api/charts`, `usdt` в ₽); USDC убран.
-  USDT→₽ берётся с BestChange (средневзвешенный курс USDT BEP20→Сбербанк, `usdtSource=bestchange`, фолбэк — CoinGecko); график USDT масштабируется к курсу BestChange (`usdtScale`). MOEX полностью убран из проекта (AKMMA и MOEX-курсы удалены 2026-12-25).
-- **История стоимости**: сырой ряд `history` (15 мин, cap 4000 ≈ 41 день) + дневной `historyDaily`
+  USDT→₽ берётся с BestChange (лучший курс из таблицы USDT BEP20→Сбербанк, `usdtSource=bestchange`,
+  фолбэк — средневзвешенный курс / CoinGecko); график USDT масштабируется к курсу BestChange (`usdtScale`, пересчёт при каждом синке)
   (1 точка/UTC-день, cap 400, для годового графика); `saveHistoryPoint` пишет точку только если все кошельки `ok` и total>0,
   пропускает скачки >35% за <2ч (защита от частичных сбоев); `/api/history` фильтрует нулевые
   точки. Старая история в KV очищена от 1687 битых точек (нули 3–19.12 и провалы частичных

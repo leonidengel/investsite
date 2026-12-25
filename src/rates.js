@@ -191,12 +191,34 @@ export async function refreshRates(env, opts = {}) {
 // Недельные графики BTC/ETH (USD) и USDT→₽ (RUB) из CoinGecko market_chart.
 // Кэш в KV coinCharts ~55 мин (3 запроса в час). Формат: [[t, price], ...].
 export async function refreshCoinCharts(env) {
+  // Желаемый масштаб USDT-графика: текущий курс (BestChange) / CoinGecko USDT/RUB.
+  // Форма графика та же, последняя точка совпадает с курсом в виджете.
+  let scale = 1;
+  try {
+    const rawRates = await env.DATA.get(KV_KEY);
+    if (rawRates) {
+      const rr = JSON.parse(rawRates);
+      if (rr.usdtSource === "bestchange" && rr.usdtRub && rr.usdtCgRub) {
+        const k = rr.usdtRub / rr.usdtCgRub;
+        if (k > 0.9 && k < 1.1) scale = k;
+      }
+    }
+  } catch (e) {}
   try {
     const raw = await env.DATA.get("coinCharts");
     if (raw) {
       const cached = JSON.parse(raw);
       if (cached.usdt && cached.usdt.length && cached.usdtScale &&
-          Date.now() - new Date(cached.updatedAt).getTime() < 55 * 60 * 1000) return cached;
+          Date.now() - new Date(cached.updatedAt).getTime() < 55 * 60 * 1000) {
+        // Курс BestChange мог сдвинуться — пересчитываем масштаб без запроса к CoinGecko
+        if (scale !== 1 && Math.abs(scale - cached.usdtScale) > 0.0005) {
+          const f = scale / cached.usdtScale;
+          cached.usdt = cached.usdt.map((p) => [p[0], +(p[1] * f).toFixed(2)]);
+          cached.usdtScale = scale;
+          await env.DATA.put("coinCharts", JSON.stringify(cached));
+        }
+        return cached;
+      }
     }
   } catch (e) {}
   const getSeries = async (id, vs) => {
@@ -217,19 +239,6 @@ export async function refreshCoinCharts(env) {
     getSeries("tether", "rub"),
   ]);
   if (btc.length < 2 && eth.length < 2 && usdtRaw.length < 2) return null;
-  // Масштабируем ряд USDT (CoinGecko, ₽) к текущему курсу из rates (обычно BestChange):
-  // форма графика та же, последняя точка совпадает с курсом в виджете.
-  let scale = 1;
-  try {
-    const rawRates = await env.DATA.get(KV_KEY);
-    if (rawRates) {
-      const rr = JSON.parse(rawRates);
-      if (rr.usdtSource === "bestchange" && rr.usdtRub && rr.usdtCgRub) {
-        const k = rr.usdtRub / rr.usdtCgRub;
-        if (k > 0.9 && k < 1.1) scale = k;
-      }
-    }
-  } catch (e) {}
   const usdt = scale === 1 ? usdtRaw : usdtRaw.map((p) => [p[0], +(p[1] * scale).toFixed(2)]);
   const data = { updatedAt: new Date().toISOString(), btc, eth, usdt, usdtScale: scale };
   try {

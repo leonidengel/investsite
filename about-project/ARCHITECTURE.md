@@ -308,7 +308,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 |---|---|---|---|---|
 | **Zerion** (ключ) | портфели кошельков | ❌ **429** `Too many free organizations` (лимит `freeorgip`) | ✅ 200 | поэтому синк в GH Actions; воркер к Zerion не ходит |
 | **CoinGecko** | BTC/ETH/USDT (фолбэк), total mcap, недельные графики | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
-| **BestChange** | USDT→₽ (средневзвешенный курс USDT BEP20→Сбербанк, HTML windows-1251) | (не используется — 690KB) | ✅ 200 | только GH-синк (`fetchBestChangeUsdt`); фолбэк — CoinGecko |
+| **BestChange** | USDT→₽ (лучший курс из таблицы USDT BEP20→Сбербанк, HTML windows-1251) | (не используется — 690KB) | ✅ 200 | только GH-синк (`fetchBestChangeUsdt`); фолбэк — средневзвешенный/CoinGecko |
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
 | **Coinbase** | BTC/ETH spot | ✅ 200 | ✅ | fallback цен |
