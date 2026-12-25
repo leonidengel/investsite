@@ -376,7 +376,7 @@ function walletCard(w, wi) {
       '<div class="url">' + esc(w.address) + "</div>" +
       '<div class="err-msg">' + esc(w.error) + "</div></div>";
   }
-  var pf = w.portfolio, change = pf.changes && pf.changes.percent_1d;
+  var pf = w.portfolio;
   var grouped = groupPositions(w.positions);
   var assetsTotal = w.positions.reduce(function(s,a){ return s + a.value; }, 0) || 1;
   var lpCards = grouped.lp.map(function(g){ return lpCard(g, grouped.fees[g.name] || 0); }).join("");
@@ -397,7 +397,7 @@ function walletCard(w, wi) {
     srcLinks(w, "top") + "</div>" +
     '<div class="wtime">' + timeAgo(w.checkedAt) + "</div>" +
     '<div class="url">' + esc(w.address) + "</div>" +
-    '<div class="total-row"><span class="total">' + fmt(pf.total) + "</span> " + chgHtml(change) + "</div>" +
+    '<div class="total-row"><span class="total">' + fmt(pf.total) + "</span></div>" +
     (w.id === "wallet-c" ? "" : defiRow(w.categories, fmt)) + // Other assets — всё Available, без In pools/Debt
     '<h3 class="sec">Assets</h3>' + (lpCards + lendCards + rows || '<div class="err-msg">no assets</div>') + "</div>";
 }
