@@ -379,9 +379,10 @@ function walletCard(w, wi) {
   var pf = w.portfolio;
   var grouped = groupPositions(w.positions);
   var assetsTotal = w.positions.reduce(function(s,a){ return s + a.value; }, 0) || 1;
-  var lpCards = grouped.lp.map(function(g){ return lpCard(g, grouped.fees[g.name] || 0); }).join("");
-  var lendCards = grouped.lend.map(function(l){ return lendingCard(l, w.health); }).join("");
-  var rows = grouped.regular.slice(0, 10).map(function(a){
+  var MIN_SHOW = 10; // позиции < $10 (пыль) в карточке не показываем
+  var lpCards = grouped.lp.filter(function(g){ return g.total >= MIN_SHOW; }).map(function(g){ return lpCard(g, grouped.fees[g.name] || 0); }).join("");
+  var lendCards = grouped.lend.filter(function(l){ return l.total >= MIN_SHOW; }).map(function(l){ return lendingCard(l, w.health); }).join("");
+  var rows = grouped.regular.filter(function(a){ return a.value >= MIN_SHOW; }).slice(0, 10).map(function(a){
     var pct = a.value / assetsTotal * 100;
     var icon = a.icon
       ? '<img class="ic" src="' + esc(a.icon) + '" alt="" onerror="this.remove()"/>'
