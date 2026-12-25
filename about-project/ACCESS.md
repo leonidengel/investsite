@@ -133,7 +133,8 @@ credentials/
 
 | Источник | Endpoint | Зачем | Статус с IP Cloudflare |
 |---|---|---|---|
-| CoinGecko | `api.coingecko.com/api/v3/...` | BTC/ETH/USDT/USDC, total mcap | ❌ 429 (используется из GH Actions) |
+| CoinGecko | `api.coingecko.com/api/v3/...` | BTC/ETH/USDT (фолбэк), total mcap, недельные графики | ❌ 429 (используется из GH Actions) |
+| BestChange | `www.bestchange.ru/tether-bep20-to-sberbank.html` | USDT→₽ (средневзвешенный курс, HTML windows-1251 ~690KB) | только GH Actions ✅ 200 (воркер не парсит) |
 | Coinpaprika | `api.coinpaprika.com/v1/global` | fallback total mcap | ❌ 402 payment_required |
 | CoinLore | `api.coinlore.net/api/global/` | fallback total mcap | ✅ 200 |
 | Coinbase | `api.coinbase.com/v2/prices/...` | fallback BTC/ETH | ✅ 200 |
@@ -142,8 +143,9 @@ credentials/
 | DefiLlama | `yields.llama.fi/...` | пулы + chart APY | только GH Actions |
 | Aave V3 RPC | per-chain endpoints | Health Factor | GH Actions |
 
-> BestChange API **недоступен** публично (таймаут/геоблок). Пар USDT/RUB удалён
-> на большинстве бирж. USDT→₽ берём с CoinGecko. MOEX в проекте не используется
+> BestChange API платный/недоступен, но HTML-страница направления отдаётся из GH Actions: парсим
+> «Средневзвешенный курс обмена» (USDT BEP20 → Сбербанк RUB). Fallback USDT→₽ — CoinGecko tether/rub.
+> MOEX в проекте не используется
 > (AKMMA и MOEX-курсы удалены 2026-12-25).
 
 ---

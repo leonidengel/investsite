@@ -59,11 +59,12 @@
 
 ## Курсы, F&G, история
 
-- Верхний блок: **Markets** (BTC, ETH, USDT→₽, USDC→₽, ЦБ USD/EUR/GBP, Total Mkt Cap, F&G) |
+- Верхний блок: **Markets** (виджеты Total M.Cap, Fear Index, BTC, ETH, USDT→₽; курсы ЦБ USD/EUR/GBP) |
   **All wallets + donut** | **Full Portfolio** (30-дневный график + Own/Borrowed).
-- Источники: CoinGecko (BTC/ETH/USDT/USDC, mcap), Coinbase (fallback BTC/ETH),
-  cbr-xml-daily.ru (курсы ЦБ), alternative.me (F&G),
-  CoinLore (fallback mcap). Кэш — KV `rates` (TTL 20 мин), обновляет GH-синк.
+- Источники: CoinGecko (BTC/ETH/USDT, mcap, недельные графики), **BestChange** (USDT→₽ — средневзвешенный
+  курс USDT BEP20→Сбербанк, фолбэк — CoinGecko tether/rub), Coinbase (fallback BTC/ETH),
+  cbr-xml-daily.ru (курсы ЦБ), alternative.me (F&G), CoinLore (fallback mcap).
+  Кэш — KV `rates`/`coinCharts` (TTL 20 мин / 55 мин), обновляет GH-синк.
 - **Нетто-донат:** DeFi показывается за вычетом долга; «All wallets» = сумма сегментов;
   долг — отдельной красной строкой.
 - **История:** GH-синк пишет точку `{t,total,mcap}` в KV `history` каждые ~15 мин (cap 4000).

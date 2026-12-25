@@ -134,6 +134,7 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
 |---|---|---|
 | Zerion | ❌ 429 `Too many free organizations` (лимит `freeorgip`) | ✅ 200 |
 | CoinGecko | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 |
+| BestChange (HTML USDT→Сбербанк) | (не используется — 690KB) | ✅ 200 |
 | Coinpaprika | ❌ 402 payment_required | ✅ 200 |
 | CoinLore (mcap) | ✅ 200 | ✅ 200 |
 | Coinbase, CBR, alternative.me | ✅ | ✅ |
@@ -143,7 +144,7 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
   запуск — `workflow_dispatch` из крона воркера (`GITHUB_DISPATCH_TOKEN`).
 - Воркер к Zerion **не ходит** (и не должен — иначе 429 и испорченный снапшот).
 - MOEX в проекте не используется (AKMMA и MOEX-курсы удалены 2026-12-25).
-- Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), CBR, F&G.
+- Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), CBR, F&G, CoinGecko для USDT (если BestChange недоступен).
 
 ### 3.6. Не ретраить 4xx (кроме 429)
 

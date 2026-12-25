@@ -140,8 +140,41 @@ export async function fetchRates() {
   };
 }
 
-export async function refreshRates(env) {
+// Курс USDT→₽ с BestChange (направление USDT BEP20 → Сбербанк RUB): берём
+// «Средневзвешенный курс обмена» со страницы (кодировка windows-1251).
+// Страница ~690 КБ — тянем только из GH-синка, воркеру такое не по CPU.
+export function parseBestChangeHtml(html) {
+  const m = String(html || "").match(/Средневзвешенный курс обмена[^0-9]{0,160}([0-9]+[.,][0-9]+)/);
+  if (!m) return null;
+  const v = parseFloat(m[1].replace(",", "."));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+export async function fetchBestChangeUsdt() {
+  try {
+    const r = await fetch("https://www.bestchange.ru/tether-bep20-to-sberbank.html", {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; investsite/1.0)" },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!r.ok) return null;
+    const buf = await r.arrayBuffer();
+    return parseBestChangeHtml(new TextDecoder("windows-1251").decode(buf));
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function refreshRates(env, opts = {}) {
   const rates = await fetchRates();
+  rates.usdtSource = rates.usdtRub != null ? "coingecko" : null;
+  if (opts.withBestChange) {
+    const best = await fetchBestChangeUsdt();
+    if (best != null) {
+      rates.usdtCgRub = rates.usdtRub ?? null; // CoinGecko USDT/RUB (для масштаба графика)
+      rates.usdtBestchange = best;
+      rates.usdtRub = best;
+      rates.usdtSource = "bestchange";
+    }
+  }
   await env.DATA.put(KV_KEY, JSON.stringify(rates));
   return rates;
 }
@@ -153,7 +186,7 @@ export async function refreshCoinCharts(env) {
     const raw = await env.DATA.get("coinCharts");
     if (raw) {
       const cached = JSON.parse(raw);
-      if (cached.usdt && cached.usdt.length &&
+      if (cached.usdt && cached.usdt.length && cached.usdtScale &&
           Date.now() - new Date(cached.updatedAt).getTime() < 55 * 60 * 1000) return cached;
     }
   } catch (e) {}
@@ -169,13 +202,27 @@ export async function refreshCoinCharts(env) {
       return [];
     }
   };
-  const [btc, eth, usdt] = await Promise.all([
+  const [btc, eth, usdtRaw] = await Promise.all([
     getSeries("bitcoin", "usd"),
     getSeries("ethereum", "usd"),
     getSeries("tether", "rub"),
   ]);
-  if (btc.length < 2 && eth.length < 2 && usdt.length < 2) return null;
-  const data = { updatedAt: new Date().toISOString(), btc, eth, usdt };
+  if (btc.length < 2 && eth.length < 2 && usdtRaw.length < 2) return null;
+  // Масштабируем ряд USDT (CoinGecko, ₽) к текущему курсу из rates (обычно BestChange):
+  // форма графика та же, последняя точка совпадает с курсом в виджете.
+  let scale = 1;
+  try {
+    const rawRates = await env.DATA.get(KV_KEY);
+    if (rawRates) {
+      const rr = JSON.parse(rawRates);
+      if (rr.usdtSource === "bestchange" && rr.usdtRub && rr.usdtCgRub) {
+        const k = rr.usdtRub / rr.usdtCgRub;
+        if (k > 0.9 && k < 1.1) scale = k;
+      }
+    }
+  } catch (e) {}
+  const usdt = scale === 1 ? usdtRaw : usdtRaw.map((p) => [p[0], +(p[1] * scale).toFixed(2)]);
+  const data = { updatedAt: new Date().toISOString(), btc, eth, usdt, usdtScale: scale };
   try {
     await env.DATA.put("coinCharts", JSON.stringify(data));
   } catch (e) {

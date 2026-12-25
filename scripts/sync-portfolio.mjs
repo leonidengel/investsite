@@ -56,8 +56,9 @@ const env = {
   DATA: { get: kvGet, put: kvPut },
 };
 
-// 1) Курсы: CoinGecko с IP GitHub-раннера работает (с IP Cloudflare — 429)
-await refreshRates(env).catch((e) => console.error("rates:", e.message));
+// 1) Курсы: CoinGecko с IP GitHub-раннера работает (с IP Cloudflare — 429).
+// USDT→₽ дополнительно берём с BestChange (USDT BEP20 → Сбербанк) как основной курс.
+await refreshRates(env, { withBestChange: true }).catch((e) => console.error("rates:", e.message));
 
 // 1b) Недельные графики BTC/ETH (кэш в KV coinCharts ~55 мин)
 await refreshCoinCharts(env).catch((e) => console.error("charts:", e.message));

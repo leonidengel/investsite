@@ -1,9 +1,0 @@
-name: Probe BestChange
-on: workflow_dispatch
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Probe BestChange from GH runner
-        run: |
-          node -e "fetch('https://www.bestchange.ru/tether-bep20-to-sberbank.html',{headers:{'User-Agent':'Mozilla/5.0'},signal:AbortSignal.timeout(20000)}).then(async r=>{const t=await r.text();console.log('status',r.status,'bytes',t.length,'hasAvg',t.includes('83.'))}).catch(e=>{console.error('ERR',e.message);process.exit(1)})"

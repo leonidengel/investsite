@@ -154,7 +154,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 `.github/workflows/sync-portfolio.yml` → `scripts/sync-portfolio.mjs`:
 
 ```
-refreshRates(env)          → CoinGecko/Coinbase/CBR/F&G → KV rates
+refreshRates(env)          → CoinGecko/Coinbase/CBR/F&G + BestChange (USDT→₽) → KV rates
 refreshAll(env)            → Zerion portfolio+positions (2 кошелька, + Aave Health Factor)
                            → rfWalletSnapshot(env): ручные активы (KV manual, ₽)
                            → KV snapshot + точка истории {t,total,mcap} → KV history
@@ -264,7 +264,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `rates` | sync-portfolio.mjs (fallback — воркер при TTL>20м) | курсы + F&G + mcap (TTL 20 мин) |
 | `history` | sync-portfolio.mjs (saveHistoryPoint) | сырой ряд `{t,total,mcap}[]`, 15 мин, cap 4000 (~41 день) |
 | `historyDaily` | sync-portfolio.mjs (saveHistoryPoint) | дневной ряд (1 точка/UTC-день), cap 400 — для годового графика (`/api/history?days=365`) |
-| `coinCharts` | sync-portfolio.mjs (refreshCoinCharts, кэш 55 мин) | недельные ряды BTC/ETH (USD) и USDT→₽ `{updatedAt, btc, eth, usdt}` |
+| `coinCharts` | sync-portfolio.mjs (refreshCoinCharts, кэш 55 мин) | недельные ряды BTC/ETH (USD) и USDT→₽ `{updatedAt, btc, eth, usdt, usdtScale}` |
 | `manual` | `/api/manual` POST/PATCH/DELETE | ручные активы Other assets: `[{id, name, value, enabled}]` |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
 | `poolsIndex` | sync-pools.mjs | `{updatedAt, cats:[...]}` для `/api/pools` |
@@ -307,7 +307,8 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Источник | Что берём | Статус с IP Cloudflare Worker'а | Статус с Mac / GH Actions | Нюанс |
 |---|---|---|---|---|
 | **Zerion** (ключ) | портфели кошельков | ❌ **429** `Too many free organizations` (лимит `freeorgip`) | ✅ 200 | поэтому синк в GH Actions; воркер к Zerion не ходит |
-| **CoinGecko** | BTC/ETH/USDT/USDC, total mcap | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
+| **CoinGecko** | BTC/ETH/USDT (фолбэк), total mcap, недельные графики | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
+| **BestChange** | USDT→₽ (средневзвешенный курс USDT BEP20→Сбербанк, HTML windows-1251) | (не используется — 690KB) | ✅ 200 | только GH-синк (`fetchBestChangeUsdt`); фолбэк — CoinGecko |
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
 | **Coinbase** | BTC/ETH spot | ✅ 200 | ✅ | fallback цен |
@@ -317,8 +318,8 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | **Aave V3 (RPC)** | Health Factor | — (делает GH-синк) | ✅ | on-chain `eth_call` |
 
 > Zerion: тариф developer: 2000 запросов/сутки, 3/сек, плюс `freeorgip` — «слишком много
-> бесплатных организаций с одного IP» (все egress-IP Cloudflare). BestChange API
-> публично недоступен; пары USDT/RUB удалены с крупных бирж → USDT→₽ через CoinGecko.
+> бесплатных организаций с одного IP» (все egress-IP Cloudflare). BestChange API платный,
+> но HTML страницы направления доступен из GH Actions → USDT→₽ с BestChange (фолбэк CoinGecko).
 > MOEX в проекте не используется (AKMMA и MOEX-курсы удалены 2026-12-25).
 
 ---
