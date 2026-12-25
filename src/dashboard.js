@@ -23,7 +23,6 @@ export const DASHBOARD_HTML = `<!doctype html>
   @media (max-width:640px) {
     body { padding:12px; padding-top:max(12px, env(safe-area-inset-top)); padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
     .cards { grid-template-columns:1fr; }
-    .card.comb { grid-column:1; }
     h1 { font-size:19px; }
     .src, .refresh { padding:10px 14px; }
   }
@@ -39,7 +38,6 @@ export const DASHBOARD_HTML = `<!doctype html>
   .stat.debt b { color:#dc2626; }
   .card { background:#fff; border:1px solid #e4e8f0; border-radius:14px; padding:18px;
           box-shadow:0 1px 2px rgba(16,24,40,.04); }
-  .card.comb { grid-column:1 / -1; } /* top full-width summary block, wallets in 2 columns below */
   .head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .ok { color:#0e9f6e; font-size:12px; font-weight:600; }
   .err { color:#dc2626; font-size:12px; font-weight:600; }
@@ -49,10 +47,9 @@ export const DASHBOARD_HTML = `<!doctype html>
   .warn { background:#fff7e6; border:1px solid #f0d9a8; color:#8a5a00; padding:10px 14px;
           border-radius:10px; margin-bottom:18px; font-size:13px; }
   .warn code { background:#fff0c7; padding:2px 6px; border-radius:4px; }
-  .comb-cols { display:grid; grid-template-columns:repeat(2, 1fr); margin-top:2px; }
-  .comb-col { padding:0 18px; min-width:0; }
-  .comb-col:first-child { padding-left:0; }
-  .comb-col + .comb-col { border-left:1px solid #e4e8f0; }
+  .top-row { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; }
+  .top-card { min-width:0; }
+  .top-card > h3.sec:first-child { margin-top:0; }
   #fullCol > h3.sec:first-child { margin-top:0; }
   .aw-bottom { margin-top:10px; padding-top:12px; border-top:1px dashed #e4e8f0; }
   .aw-bottom .pb-wrap { border-top:0; padding-top:0; margin-top:10px; }
@@ -82,9 +79,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .mk-fng-hist span { font-size:10px; color:#8b93a7; white-space:nowrap; }
   .mk-w-na { color:#8b93a7; font-size:12px; padding:10px 0; }
   @media (max-width:640px) {
-    .comb-cols { grid-template-columns:1fr; }
-    .comb-col { padding:12px 0; }
-    .comb-col + .comb-col { border-left:none; border-top:1px solid #e4e8f0; }
+    .top-row { grid-template-columns:1fr; }
   }
   .total-row { display:flex; align-items:baseline; gap:12px; margin:2px 0 14px; }
   .total { font-size:24px; font-weight:700; }
@@ -422,15 +417,14 @@ function render(snap) {
   }
   var c = combined(snap), html = "";
   if (c.total) {
-    html += '<div class="card comb"><div class="head">' +
-      '<span class="time">updated ' + timeAgo(snap.updatedAt) + "</span></div>" +
-      '<div class="comb-cols">' +
-      ratesHtml(MARKETS) +
-      '<div class="comb-col"><div id="fullCol"></div>' +
+    html += '<div class="top-row">' +
+      '<div class="card top-card">' + ratesHtml(MARKETS) + "</div>" +
+      '<div class="card top-card">' +
+      '<div id="fullCol"></div>' +
       '<div class="aw-bottom"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
       defiRow(c.cats) +
       portfolioBarHtml(c) + "</div></div>" +
-      "</div></div>";
+      "</div>";
   }
   snap.wallets.forEach(function(w, i){ html += walletCard(w, i); });
   document.getElementById("cards").innerHTML = html || '<div class="loading">no data</div>';
@@ -570,13 +564,13 @@ function ratesHtml(r) {
   r = r || {};
   var rows = "", c = function (lbl, v, f) { return v ? '<div class="rate"><span>' + lbl + "</span><b>" + f(v) + "</b></div>" : ""; };
   rows += c("$ USD (CBR)", r.usdRub, fmtRUB) + c("€ EUR (CBR)", r.eurRub, fmtRUB) + c("£ GBP (CBR)", r.gbpRub, fmtRUB);
-  return '<div class="comb-col"><h3 class="sec">Markets</h3>' +
+  return '<h3 class="sec">Markets</h3>' +
     '<div class="mk-widgets">' +
     mcapWidgetHtml(r) + fngWidgetHtml(r) +
     coinWidgetHtml("btc", "₿ Bitcoin", r.btcUsd) +
     coinWidgetHtml("eth", "Ξ Ethereum", r.ethUsd) +
     coinWidgetHtml("usdt", "₮ USDT→₽", r.usdtRub, fmtRUB) + "</div>" +
-    rows + "</div>";
+    rows;
 }
 // Общая капитализация в $T/$B
 function fmtMcap(v) {

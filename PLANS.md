@@ -14,10 +14,10 @@ _Обновлено: 2026-12-19._
   - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
     (KV `manual`, `/api/manual`; `updateSnapshotRF` сразу обновляет снапшот). У каждого актива
     галочка `enabled` (PATCH `/api/manual`): снятая — актив виден, но не входит в итог/донат.
-- **Full Portfolio** (правая колонка верхнего блока «All wallets», сверху; под ним — итог и полоса состава портфеля): стоимость портфеля, изменение и
+- **Full Portfolio** (правый верхний кубик, сверху; под ним — итог и полоса состава портфеля): стоимость портфеля, изменение и
   годовой график (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек); история теперь пишет `mcap`
   (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`). Донат и отдельная полоса Funds structure объединены
-  в одну высокую полосу состава портфеля в правой колонке под графиком (`portfolioBarHtml` в `/dash2.js`): сектора Stablecoins / Crypto /
+  в одну высокую полосу состава портфеля в правом верхнем кубике под графиком (`portfolioBarHtml` в `/dash2.js`): сектора Stablecoins / Crypto /
   In DeFi (net) / Borrowed, легенда и строка Own funds / Borrowed.
 - **Total M.Cap**: в `rates` добавлен `mcapSource` (coingecko/coinpaprika/coinlore); в историю mcap
   пишется только при `mcapSource=coingecko` — fallback CoinLore (~3.5% ниже) больше не ломает

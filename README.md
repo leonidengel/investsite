@@ -36,7 +36,7 @@
   С IP GitHub Actions они работают (200).
 - **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
   Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
-- **Верхний блок «All wallets»:** две колонки одинаковой ширины — `Markets` | объединённая колонка: сверху `Full Portfolio` (график), снизу итог/статистика и полоса состава портфеля.
+- **Верхний ряд:** два отдельных кубика (карточки) одинаковой ширины — `Markets` | правый: сверху `Full Portfolio` (график), снизу итог/статистика и полоса состава портфеля. Ниже — 3 карточки кошельков.
   Markets: виджеты в стиле Dropstab — **Total M.Cap** (значение, изменение за 24ч, график по
   истории mcap), **Fear Index** (статус, таймер, кольцо, 24h/7d ago), **BTC**, **ETH** и **USDT→₽**
   (курс, изменение за 24ч, недельный график из `/api/charts`) + строки курсов ЦБ. USDC убран. Full Portfolio: стоимость портфеля, изменение и график
@@ -61,7 +61,7 @@
 ## Курсы, F&G, история
 
 - Верхний блок: **Markets** (виджеты Total M.Cap, Fear Index, BTC, ETH, USDT→₽; курсы ЦБ USD/EUR/GBP) |
-  **обычные колонки** Markets | Full Portfolio + полоса состава.
+  **верхний ряд** Markets + Full Portfolio/полоса состава.
 - Источники: CoinGecko (BTC/ETH/USDT, mcap, недельные графики), **BestChange** (USDT→₽ — лучший курс
   из таблицы USDT BEP20→Сбербанк, фолбэк — средневзвешенный/CoinGecko), Coinbase (fallback BTC/ETH),
   cbr-xml-daily.ru (курсы ЦБ), alternative.me (F&G), CoinLore (fallback mcap).
