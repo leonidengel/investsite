@@ -148,6 +148,39 @@ export async function refreshRates(env) {
   return rates;
 }
 
+// Недельные графики BTC/ETH (CoinGecko market_chart). Кэш в KV coinCharts ~55 мин,
+// чтобы не тратить лимит CoinGecko: 2 запроса в час. Формат: [[t, price], ...].
+export async function refreshCoinCharts(env) {
+  try {
+    const raw = await env.DATA.get("coinCharts");
+    if (raw) {
+      const cached = JSON.parse(raw);
+      if (Date.now() - new Date(cached.updatedAt).getTime() < 55 * 60 * 1000) return cached;
+    }
+  } catch (e) {}
+  const getSeries = async (id) => {
+    const r = await fetchRetry(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=7`);
+    if (!r) return [];
+    try {
+      const j = await r.json();
+      return (j.prices || [])
+        .map((p) => [Math.round(Number(p[0])), +Number(p[1]).toFixed(2)])
+        .filter((p) => Number.isFinite(p[1]));
+    } catch (e) {
+      return [];
+    }
+  };
+  const [btc, eth] = await Promise.all([getSeries("bitcoin"), getSeries("ethereum")]);
+  if (btc.length < 2 && eth.length < 2) return null;
+  const data = { updatedAt: new Date().toISOString(), btc, eth };
+  try {
+    await env.DATA.put("coinCharts", JSON.stringify(data));
+  } catch (e) {
+    console.log("coinCharts:", e.message);
+  }
+  return data;
+}
+
 export async function getRates(env) {
   const raw = await env.DATA.get(KV_KEY);
   if (raw) {

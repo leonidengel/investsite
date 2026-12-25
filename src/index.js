@@ -12,6 +12,7 @@ const KV_RATES_CACHE = "rates"; // курсы + F&G + mcap (пишет sync-port
 const KV_HISTORY = "history"; // сырой временной ряд {t,total,mcap}[] (15 мин, ~41 день)
 const KV_HISTORY_DAILY = "historyDaily"; // дневная история (1 точка/день) — для годового графика
 const KV_MANUAL = "manual";    // ручные активы (Other assets): [{id, name, value}] — стоимость в ₽
+const KV_COIN_CHARTS = "coinCharts"; // недельные графики BTC/ETH [[t,price],...] (пишет sync-portfolio)
 const HISTORY_CAP = 4000;      // ~41 день по 96 точек/сутки — хватает на 30 дней
 const HISTORY_DAILY_CAP = 400; // ~1 год + запас дневных точек
 
@@ -434,6 +435,11 @@ export default {
         } catch (e) {
           return json({ error: String(e.message || e), btcUsd: null, ethUsd: null, usdtRub: null, fng: null, fngLabel: null });
         }
+      }
+      if (url.pathname === "/api/charts") {
+        // недельные графики BTC/ETH (кэш KV coinCharts, пишет GH-синк)
+        const raw = await env.DATA.get(KV_COIN_CHARTS);
+        return new Response(raw || "{}", { headers: { "content-type": "application/json; charset=utf-8" } });
       }
       if (url.pathname === "/api/manual") {
         if (request.method === "GET") {

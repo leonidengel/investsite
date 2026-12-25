@@ -17,7 +17,7 @@
 // В CI: .github/workflows/sync-portfolio.yml (каждые 15 минут)
 
 import { refreshAll } from "../src/index.js";
-import { refreshRates } from "../src/rates.js";
+import { refreshRates, refreshCoinCharts } from "../src/rates.js";
 
 const CF_API = "https://api.cloudflare.com/client/v4";
 const ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -58,6 +58,9 @@ const env = {
 
 // 1) Курсы: CoinGecko с IP GitHub-раннера работает (с IP Cloudflare — 429)
 await refreshRates(env).catch((e) => console.error("rates:", e.message));
+
+// 1b) Недельные графики BTC/ETH (кэш в KV coinCharts ~55 мин)
+await refreshCoinCharts(env).catch((e) => console.error("charts:", e.message));
 
 // 2) Снапшот портфеля: Zerion + Other assets (ручные) + точка истории
 const snap = await refreshAll(env);

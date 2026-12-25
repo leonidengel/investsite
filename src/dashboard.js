@@ -554,14 +554,23 @@ function mcapWidgetHtml(r) {
     '<span class="mk-w-chg" id="mcapChg"></span></div>' +
     '<div class="mk-w-chart" id="mcapChart"></div></div>';
 }
+// Виджет монеты (BTC/ETH) в стиле Total M.Cap: курс + 24h change + недельный график
+function coinWidgetHtml(id, label, price) {
+  return '<div class="mk-widget"><div class="mk-w-label">' + label + "</div>" +
+    '<div class="mk-w-val"><b>' + (price != null ? fmtUSD(price) : "—") + "</b>" +
+    '<span class="mk-w-chg" id="' + id + 'Chg"></span></div>' +
+    '<div class="mk-w-chart" id="' + id + 'Chart"></div></div>';
+}
 function ratesHtml(r) {
   r = r || {};
   var rows = "", c = function (lbl, v, f) { return v ? '<div class="rate"><span>' + lbl + "</span><b>" + f(v) + "</b></div>" : ""; };
-  rows += c("₿ Bitcoin", r.btcUsd, fmtUSD) + c("Ξ Ethereum", r.ethUsd, fmtUSD);
   rows += c("₮ USDT→₽", r.usdtRub, fmtRUB) + c("₮ USDC→₽", r.usdcRub, fmtRUB);
   rows += c("$ USD (CBR)", r.usdRub, fmtRUB) + c("€ EUR (CBR)", r.eurRub, fmtRUB) + c("£ GBP (CBR)", r.gbpRub, fmtRUB);
   return '<div class="comb-col"><h3 class="sec">Markets</h3>' +
-    '<div class="mk-widgets">' + mcapWidgetHtml(r) + fngWidgetHtml(r) + "</div>" +
+    '<div class="mk-widgets">' +
+    coinWidgetHtml("btc", "₿ Bitcoin", r.btcUsd) +
+    coinWidgetHtml("eth", "Ξ Ethereum", r.ethUsd) +
+    mcapWidgetHtml(r) + fngWidgetHtml(r) + "</div>" +
     rows + "</div>";
 }
 // Общая капитализация в $T/$B
@@ -647,6 +656,59 @@ function manualHtml() {
 // Отдельный файл /dash3.js: функции из /dash.js (esc, fmtUSD, timeAgo, combined) и /dash2.js
 // уже загружены; здесь же стартует поллинг startDash2().
 export const DASHBOARD_JS3 = `
+
+// --- Виджеты BTC/ETH: недельный график + изменение за 24ч (данные /api/charts) ---
+function coinSpark(pts, gid) {
+  var W = 260, H = 56, P = 4;
+  var vals = pts.map(function (p) { return p[1]; });
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  var span = max - min || 1;
+  var t0 = pts[0][0], t1 = pts[pts.length - 1][0], tspan = t1 - t0 || 1;
+  var x = function (i) { return P + (W - 2 * P) * (pts[i][0] - t0) / tspan; };
+  var y = function (v) { return H - P - (H - 2 * P) * (v - min) / span; };
+  var line = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
+  var up = vals[vals.length - 1] >= vals[0];
+  var col = up ? "#0e9f6e" : "#dc2626";
+  var grad = up ? "#3ddc84" : "#ff7a9c";
+  var area = "M" + x(0).toFixed(1) + "," + (H - P) + " L" + line.join(" L") +
+    " L" + x(vals.length - 1).toFixed(1) + "," + (H - P) + " Z";
+  return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="52" preserveAspectRatio="none" style="display:block">' +
+    '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="' + grad + '" stop-opacity=".28"/>' +
+    '<stop offset="1" stop-color="' + grad + '" stop-opacity="0"/></linearGradient></defs>' +
+    '<path d="' + area + '" fill="url(#' + gid + ')"/>' +
+    '<polyline points="' + line.join(" ") + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>' +
+    "</svg>";
+}
+function coinWidgets() {
+  fetch("/api/charts")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data) return;
+      [["btc", data.btc, "cbg"], ["eth", data.eth, "ceg"]].forEach(function (item) {
+        var id = item[0], pts = item[1] || [];
+        if (!Array.isArray(pts) || pts.length < 2) return;
+        var el = document.getElementById(id + "Chart");
+        if (el) el.innerHTML = coinSpark(pts, item[2]);
+        var cur = (typeof MARKETS !== "undefined" && MARKETS)
+          ? (id === "btc" ? MARKETS.btcUsd : MARKETS.ethUsd) : null;
+        var last = cur != null ? Number(cur) : pts[pts.length - 1][1];
+        var target = pts[pts.length - 1][0] - 86400000;
+        var old = pts[0];
+        for (var i = 0; i < pts.length; i++) {
+          if (Math.abs(pts[i][0] - target) < Math.abs(old[0] - target)) old = pts[i];
+        }
+        var chg = document.getElementById(id + "Chg");
+        if (chg && old[1]) {
+          var pct = (last - old[1]) / old[1] * 100;
+          var up = pct >= 0;
+          chg.className = "mk-w-chg " + (up ? "up" : "down");
+          chg.textContent = (up ? "+" : "−") + Math.abs(pct).toFixed(2) + "%";
+        }
+      });
+    })
+    .catch(function () {});
+}
 
 // --- Виджет Total M.Cap: график капитализации (7 дней) + изменение за 24ч ---
 function mcapSpark(pts) {
@@ -777,7 +839,7 @@ function startDash2() {
   var n = 0, fpDone = false, manDone = false;
   var iv = setInterval(function () {
     n++;
-    if (!fpDone && document.getElementById("fullCol")) { fpHtml(); mcapWidget(); fpDone = true; }
+    if (!fpDone && document.getElementById("fullCol")) { fpHtml(); mcapWidget(); coinWidgets(); fpDone = true; }
     if (!manDone && document.querySelector("#cards .card")) { manualHtml(); manDone = true; }
     if ((fpDone && manDone) || n > 30) clearInterval(iv);
   }, 300);
