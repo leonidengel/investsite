@@ -127,7 +127,7 @@ export const DASHBOARD_HTML = `<!doctype html>
                padding:4px 7px; border-radius:7px; flex-shrink:0; font-family:inherit; }
   .del-asset:hover { color:#dc2626; border-color:#f3b4b4; background:#fdecec; }
   .srcs { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
-  .srcs.top { margin:2px 0 8px; justify-content:flex-end; }
+  .srcs.top { margin:0 0 0 auto; justify-content:flex-end; flex-wrap:nowrap; }
   .src, .refresh { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7;
                    padding:6px 12px; border-radius:8px; background:#fff; cursor:pointer; font-family:inherit; }
   .src:hover, .refresh:hover { background:#f4f7ff; }
@@ -371,9 +371,9 @@ function lendingCard(l, health) {
 function walletCard(w, wi) {
   var fmt = w.currency === "RUB" ? fmtRUB : fmtUSD; // Russian Stocks — в рублях
   if (!w.ok) {
-    return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="err">ERR</span></div>' +
+    return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="err">ERR</span>' +
+      srcLinks(w, "top") + "</div>" +
       '<div class="wtime">' + timeAgo(w.checkedAt) + "</div>" +
-      srcLinks(w, "top") +
       '<div class="url">' + esc(w.address) + "</div>" +
       '<div class="err-msg">' + esc(w.error) + "</div></div>";
   }
@@ -394,9 +394,9 @@ function walletCard(w, wi) {
       '<div class="aval">' + fmt(a.value) + '</div><div class="apct">' + pct.toFixed(1) + "%</div>" +
       (a.manualId ? '<button class="del-asset" data-mid="' + esc(a.manualId) + '" title="Delete asset">✕</button>' : "") + "</div>";
   }).join("");
-  return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="ok">' + (pf.total ? "OK" : "0") + "</span></div>" +
+  return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="ok">' + (pf.total ? "OK" : "0") + "</span>" +
+    srcLinks(w, "top") + "</div>" +
     '<div class="wtime">' + timeAgo(w.checkedAt) + "</div>" +
-    srcLinks(w, "top") +
     '<div class="url">' + esc(w.address) + (/^0x/i.test(String(w.address || "")) ? " · " + shortAddr(w.address) : "") + "</div>" +
     '<div class="total-row"><span class="total">' + fmt(pf.total) + "</span> " + chgHtml(change) + "</div>" +
     (w.id === "wallet-c" ? "" : defiRow(w.categories, fmt)) + // Other assets — всё Available, без In pools/Debt
