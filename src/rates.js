@@ -46,15 +46,14 @@ async function fetchRetry(url, tries = 3) {
 
 // BTC/ETH в USD + USDT/USDC→₽: CoinGecko, при неудаче BTC/ETH — Coinbase spot.
 async function fetchPx() {
-  const cg = await fetchRetry("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,usd-coin&vs_currencies=usd,rub");
-  let btcUsd = null, ethUsd = null, usdtRub = null, usdcRub = null;
+  const cg = await fetchRetry("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether&vs_currencies=usd,rub");
+  let btcUsd = null, ethUsd = null, usdtRub = null;
   if (cg) {
     try {
       const j = await cg.json();
       btcUsd = j.bitcoin?.usd ?? null;
       ethUsd = j.ethereum?.usd ?? null;
       usdtRub = j.tether?.rub ?? null;
-      usdcRub = j["usd-coin"]?.rub ?? null;
     } catch (e) {}
   }
   if (btcUsd == null || ethUsd == null) {
@@ -67,7 +66,7 @@ async function fetchPx() {
       try { const j = await ce.json(); if (j.data?.amount) ethUsd = Number(j.data.amount); } catch (e) {}
     }
   }
-  return { btcUsd, ethUsd, usdtRub, usdcRub };
+  return { btcUsd, ethUsd, usdtRub };
 }
 
 // Общая капитализация крипторынка: CoinGecko /global, при неудаче — Coinpaprika,
@@ -127,8 +126,7 @@ export async function fetchRates() {
   return {
     btcUsd: px.btcUsd ?? null,
     ethUsd: px.ethUsd ?? null,
-    usdtRub: px.usdtRub ?? null, // USDT → ₽ (для левого блока и РФ-конвертации)
-    usdcRub: px.usdcRub ?? null, // USDC → ₽
+    usdtRub: px.usdtRub ?? null, // USDT → ₽ (виджет Markets и РФ-конвертация)
     usdRub: cbr.usdRub ?? null,  // официальный курс ЦБ
     eurRub: cbr.eurRub ?? null,
     gbpRub: cbr.gbpRub ?? null,
@@ -148,18 +146,19 @@ export async function refreshRates(env) {
   return rates;
 }
 
-// Недельные графики BTC/ETH (CoinGecko market_chart). Кэш в KV coinCharts ~55 мин,
-// чтобы не тратить лимит CoinGecko: 2 запроса в час. Формат: [[t, price], ...].
+// Недельные графики BTC/ETH (USD) и USDT→₽ (RUB) из CoinGecko market_chart.
+// Кэш в KV coinCharts ~55 мин (3 запроса в час). Формат: [[t, price], ...].
 export async function refreshCoinCharts(env) {
   try {
     const raw = await env.DATA.get("coinCharts");
     if (raw) {
       const cached = JSON.parse(raw);
-      if (Date.now() - new Date(cached.updatedAt).getTime() < 55 * 60 * 1000) return cached;
+      if (cached.usdt && cached.usdt.length &&
+          Date.now() - new Date(cached.updatedAt).getTime() < 55 * 60 * 1000) return cached;
     }
   } catch (e) {}
-  const getSeries = async (id) => {
-    const r = await fetchRetry(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=7`);
+  const getSeries = async (id, vs) => {
+    const r = await fetchRetry(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=${vs || "usd"}&days=7`);
     if (!r) return [];
     try {
       const j = await r.json();
@@ -170,9 +169,13 @@ export async function refreshCoinCharts(env) {
       return [];
     }
   };
-  const [btc, eth] = await Promise.all([getSeries("bitcoin"), getSeries("ethereum")]);
-  if (btc.length < 2 && eth.length < 2) return null;
-  const data = { updatedAt: new Date().toISOString(), btc, eth };
+  const [btc, eth, usdt] = await Promise.all([
+    getSeries("bitcoin", "usd"),
+    getSeries("ethereum", "usd"),
+    getSeries("tether", "rub"),
+  ]);
+  if (btc.length < 2 && eth.length < 2 && usdt.length < 2) return null;
+  const data = { updatedAt: new Date().toISOString(), btc, eth, usdt };
   try {
     await env.DATA.put("coinCharts", JSON.stringify(data));
   } catch (e) {

@@ -57,6 +57,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .rate span { color:#5a6478; }
   .rate b { font-variant-numeric:tabular-nums; }
   .mk-widgets { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:2px 0 10px; }
+  .mk-widgets .mk-widget:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .mk-widget { background:#fff; border:1px solid #e8ecf4; border-radius:12px; padding:9px 10px; min-height:118px; min-width:0;
                display:flex; flex-direction:column; box-shadow:0 1px 2px rgba(16,24,40,.04); }
   .mk-w-label { font-size:11px; color:#8b93a7; font-weight:600; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -559,23 +560,24 @@ function mcapWidgetHtml(r) {
     '<span class="mk-w-chg" id="mcapChg"></span></div>' +
     '<div class="mk-w-chart" id="mcapChart"></div></div>';
 }
-// Виджет монеты (BTC/ETH) в стиле Total M.Cap: курс + 24h change + недельный график
-function coinWidgetHtml(id, label, price) {
+// Виджет монеты (BTC/ETH/USDT) в стиле Total M.Cap: курс + 24h change + недельный график
+function coinWidgetHtml(id, label, price, fmt) {
+  var f = fmt || fmtUSD;
   return '<div class="mk-widget"><div class="mk-w-label">' + label + "</div>" +
-    '<div class="mk-w-val"><b>' + (price != null ? fmtUSD(price) : "—") + "</b>" +
+    '<div class="mk-w-val"><b>' + (price != null ? f(price) : "—") + "</b>" +
     '<span class="mk-w-chg" id="' + id + 'Chg"></span></div>' +
     '<div class="mk-w-chart" id="' + id + 'Chart"></div></div>';
 }
 function ratesHtml(r) {
   r = r || {};
   var rows = "", c = function (lbl, v, f) { return v ? '<div class="rate"><span>' + lbl + "</span><b>" + f(v) + "</b></div>" : ""; };
-  rows += c("₮ USDT→₽", r.usdtRub, fmtRUB) + c("₮ USDC→₽", r.usdcRub, fmtRUB);
   rows += c("$ USD (CBR)", r.usdRub, fmtRUB) + c("€ EUR (CBR)", r.eurRub, fmtRUB) + c("£ GBP (CBR)", r.gbpRub, fmtRUB);
   return '<div class="comb-col"><h3 class="sec">Markets</h3>' +
     '<div class="mk-widgets">' +
+    mcapWidgetHtml(r) + fngWidgetHtml(r) +
     coinWidgetHtml("btc", "₿ Bitcoin", r.btcUsd) +
     coinWidgetHtml("eth", "Ξ Ethereum", r.ethUsd) +
-    mcapWidgetHtml(r) + fngWidgetHtml(r) + "</div>" +
+    coinWidgetHtml("usdt", "₮ USDT→₽", r.usdtRub, fmtRUB) + "</div>" +
     rows + "</div>";
 }
 // Общая капитализация в $T/$B
@@ -725,13 +727,13 @@ function coinWidgets() {
     .then(function (r) { return r.json(); })
     .then(function (data) {
       if (!data) return;
-      [["btc", data.btc, "cbg"], ["eth", data.eth, "ceg"]].forEach(function (item) {
+      [["btc", data.btc, "cbg"], ["eth", data.eth, "ceg"], ["usdt", data.usdt, "cug"]].forEach(function (item) {
         var id = item[0], pts = item[1] || [];
         if (!Array.isArray(pts) || pts.length < 2) return;
         var el = document.getElementById(id + "Chart");
         if (el) el.innerHTML = coinSpark(pts, item[2]);
         var cur = (typeof MARKETS !== "undefined" && MARKETS)
-          ? (id === "btc" ? MARKETS.btcUsd : MARKETS.ethUsd) : null;
+          ? (id === "btc" ? MARKETS.btcUsd : id === "eth" ? MARKETS.ethUsd : MARKETS.usdtRub) : null;
         var last = cur != null ? Number(cur) : pts[pts.length - 1][1];
         var target = pts[pts.length - 1][0] - 86400000;
         var old = pts[0];

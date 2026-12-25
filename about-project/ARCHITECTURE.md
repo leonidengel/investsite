@@ -117,10 +117,10 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~11.5 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~11.6 KB | разметка + CSS |
 | `/dash.js` | ~18.2 KB | основная логика рендера |
-| `/dash2.js` | ~10.1 KB | курсы, виджеты BTC/ETH/Total M.Cap/Fear Index, donut/legend, Own/Borrowed, ручные активы |
-| `/dash3.js` | ~9.4 KB | графики BTC/ETH/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
+| `/dash2.js` | ~10.1 KB | курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USDT, donut/legend, Own/Borrowed, ручные активы |
+| `/dash3.js` | ~9.4 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной
@@ -264,7 +264,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `rates` | sync-portfolio.mjs (fallback — воркер при TTL>20м) | курсы + F&G + mcap (TTL 20 мин) |
 | `history` | sync-portfolio.mjs (saveHistoryPoint) | сырой ряд `{t,total,mcap}[]`, 15 мин, cap 4000 (~41 день) |
 | `historyDaily` | sync-portfolio.mjs (saveHistoryPoint) | дневной ряд (1 точка/UTC-день), cap 400 — для годового графика (`/api/history?days=365`) |
-| `coinCharts` | sync-portfolio.mjs (refreshCoinCharts, кэш 55 мин) | недельные ряды BTC/ETH `{updatedAt, btc:[[t,price]], eth:[[t,price]]}` |
+| `coinCharts` | sync-portfolio.mjs (refreshCoinCharts, кэш 55 мин) | недельные ряды BTC/ETH (USD) и USDT→₽ `{updatedAt, btc, eth, usdt}` |
 | `manual` | `/api/manual` POST/PATCH/DELETE | ручные активы Other assets: `[{id, name, value, enabled}]` |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
 | `poolsIndex` | sync-pools.mjs | `{updatedAt, cats:[...]}` для `/api/pools` |
@@ -289,7 +289,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `GET /pools` | HTML-оболочка пулов (из KV `poolsHtml`) |
 | `GET /api/data` | snapshot портфелей |
 | `GET /api/rates` | курсы + F&G + mcap (`mcapSource`) |
-| `GET /api/charts` | недельные графики BTC/ETH из KV `coinCharts` |
+| `GET /api/charts` | недельные графики BTC/ETH (USD) и USDT→₽ из KV `coinCharts` |
 | `GET /api/history?days=7` | история стоимости: `days≤45` — сырой `history`, `days>45` — дневной `historyDaily`; окна прореживаются до ≤200 точек |
 | `GET /api/pools` | индекс категорий `{updatedAt, cats}` |
 | `GET /api/pools?cat=blueChip` | пулы одной категории |

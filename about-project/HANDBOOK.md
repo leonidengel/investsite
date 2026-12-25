@@ -88,11 +88,11 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-25): HTML 11528, dash.js 18158, dash2.js 10136, dash3.js 9366 — всё ок.
+Текущие (2026-12-25): HTML 11604, dash.js 18158, dash2.js 10141, dash3.js 9427 — всё ок.
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
-JS2 — курсы, виджеты BTC/ETH/Total M.Cap/Fear Index, donut/легенда, Own/Borrowed, ручные активы; JS3 — графики BTC/ETH/Total M.Cap, Full Portfolio (3-я колонка) + старт поллинга `startDash2()`.
+JS2 — курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USDT, donut/легенда, Own/Borrowed, ручные активы; JS3 — графики BTC/ETH/USDT/Total M.Cap, Full Portfolio (3-я колонка) + старт поллинга `startDash2()`.
 
 ### 3.2. Шаблонные литералы: экранирование бэкслешей
 
