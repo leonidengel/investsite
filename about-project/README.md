@@ -25,11 +25,11 @@
 
 ## Кратко о проекте
 
-- **Что:** веб-дашборд инвест-портфеля (3 кошелька: Rabby, Tangem + синтетический «Other assets»: AKMMA на MOEX + ручные активы) + страница горячих пулов + лендинг-заглушка.
+- **Что:** веб-дашборд инвест-портфеля (3 кошелька: Rabby, Tangem + синтетический «Other assets»: ручные активы) + страница горячих пулов + лендинг-заглушка.
 - **Стек:** Cloudflare Workers (бесплатный тариф) + KV + ванильный JS + GitHub Actions.
 - **Ключевые ограничения Workers free:** 10 мс CPU/запрос и ~18.9 KB на ответ — из-за этого клиентский рендер, чанкинг и вынос тяжёлой/внешней работы в GitHub Actions.
 - **Внешние синки (GitHub Actions):**
-  - `scripts/sync-portfolio.mjs` — каждые 15 мин: Zerion (портфели кошельков) + Other assets (AKMMA MOEX + ручные) + история + курсы → KV.
+  - `scripts/sync-portfolio.mjs` — каждые 15 мин: Zerion (портфели кошельков) + Other assets (ручные активы) + история + курсы → KV.
   - `scripts/sync-pools.mjs` — раз в час: DefiLlama (горячие пулы) → KV.
 - **Worker** — тонкий слой: отдаёт статику и готовые JSON из KV. Сам к Zerion/CoinGecko не ходит (с egress-IP Cloudflare они отдают 429). Крон воркера (`*/15`) дёргает GH-синки через `workflow_dispatch` (`GITHUB_DISPATCH_TOKEN`) — GitHub `schedule` сильно задерживается.
 - **Деплой:** автоматический при пуше в `main` (GitHub Actions) либо вручную с API-токеном (OAuth wrangler протух — см. ACCESS.md).

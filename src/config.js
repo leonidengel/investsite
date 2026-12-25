@@ -20,14 +20,13 @@ export const WALLETS = [
   },
 ];
 
-// Синтетический кошелёк «Other assets»: 20 паёв АКММ (MOEX, цена пая INAV)
-// + ручные активы (название + стоимость в ₽), которые добавляются через UI.
+// Синтетический кошелёк «Other assets»: ручные активы (название + стоимость в ₽),
+// которые добавляются/удаляются через UI. AKMMA удалена (2026-12-25).
 export const RF_WALLET = {
   id: "wallet-c",
   name: "Other assets",
-  address: "MOEX · AKMMA",
-  sources: [{ name: "MOEX", url: "https://www.moex.com/ru/issue.aspx?board=INAV&code=AKMMA" }],
-  holdings: [{ secid: "AKMMA", klass: "pifs", name: "АКММ · Альфа Денежный рынок", units: 20 }],
+  address: "Manual",
+  sources: [],
 };
 
 // Горячие пулы: watchlist токенов. Пулы берём только из пар этих токенов

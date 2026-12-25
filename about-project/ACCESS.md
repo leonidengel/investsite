@@ -137,15 +137,14 @@ credentials/
 | Coinpaprika | `api.coinpaprika.com/v1/global` | fallback total mcap | ❌ 402 payment_required |
 | CoinLore | `api.coinlore.net/api/global/` | fallback total mcap | ✅ 200 |
 | Coinbase | `api.coinbase.com/v2/prices/...` | fallback BTC/ETH | ✅ 200 |
-| MOEX ISS | `http://iss.moex.com/iss/...` (**HTTP!**) | AKMMA в Other assets (цена пая INAV) | ✅ 200 (HTTPS ❌ 526) |
 | cbr-xml-daily.ru | `www.cbr-xml-daily.ru/daily_json.js` | курсы ЦБ РФ (USD/EUR/GBP) | ✅ 200 |
 | alternative.me | `api.alternative.me/fng/` | Fear & Greed | ✅ 200 |
 | DefiLlama | `yields.llama.fi/...` | пулы + chart APY | только GH Actions |
 | Aave V3 RPC | per-chain endpoints | Health Factor | GH Actions |
 
 > BestChange API **недоступен** публично (таймаут/геоблок). Пар USDT/RUB удалён
-> на большинстве бирж. USDT→₽ берём с CoinGecko. MOEX-курсы (USD/RUB) из `rates.js`
-> убраны (не нужны, лишние запросы).
+> на большинстве бирж. USDT→₽ берём с CoinGecko. MOEX в проекте не используется
+> (AKMMA и MOEX-курсы удалены 2026-12-25).
 
 ---
 

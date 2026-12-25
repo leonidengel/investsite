@@ -44,8 +44,7 @@ async function fetchRetry(url, tries = 3) {
   return null;
 }
 
-// BTC/ETH в USD + USDT/USDC→₽: CoinGecko, при неудаче — Coinbase spot.
-// MOEX-курсы (USD/RUB) убраны — не нужны, не тратим запросы.
+// BTC/ETH в USD + USDT/USDC→₽: CoinGecko, при неудаче BTC/ETH — Coinbase spot.
 async function fetchPx() {
   const cg = await fetchRetry("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,usd-coin&vs_currencies=usd,rub");
   let btcUsd = null, ethUsd = null, usdtRub = null, usdcRub = null;

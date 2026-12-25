@@ -390,7 +390,7 @@ function walletCard(w, wi) {
   return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="ok">' + (pf.total ? "OK" : "0") + "</span>" +
     '<span class="time">' + timeAgo(w.checkedAt) + "</span></div>" +
     srcLinks(w, "top") +
-    '<div class="url">' + esc(w.address) + " · " + shortAddr(w.address) + "</div>" +
+    '<div class="url">' + esc(w.address) + (/^0x/i.test(String(w.address || "")) ? " · " + shortAddr(w.address) : "") + "</div>" +
     '<div class="total-row"><span class="total">' + fmt(pf.total) + "</span> " + chgHtml(change) + "</div>" +
     defiRow(w.categories, fmt) +
     '<h3 class="sec">Assets</h3>' + (lpCards + lendCards + rows || '<div class="err-msg">no assets</div>') + "</div>";

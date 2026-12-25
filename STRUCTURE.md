@@ -34,7 +34,7 @@ portfolio/
 │   ├── pools.js                 ← логика пулов для sync-pools: классификация, средние APY, рендер
 │   ├── rates.js                 ← курсы (CoinGecko/Coinbase/CBR/F&G) + mcap
 │   │                              (CoinGecko/Coinpaprika/CoinLore), TTL 20 мин
-│   └── rf.js                    ← rfWalletSnapshot() — кошелёк Other assets (₽): AKMMA (MOEX HTTP) + manual
+│   └── rf.js                    ← rfWalletSnapshot() — кошелёк Other assets (₽): только ручные активы (manual)
 │
 ├── scripts/
 │   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк (GH Actions */15): Zerion + РФ-кошелёк +
@@ -67,7 +67,5 @@ portfolio/
   - портфель/историю/курсы считает внешний скрипт `sync-portfolio.mjs` (GH Actions),
     т.к. с IP Cloudflare Zerion и CoinGecko отдают 429; worker только читает KV;
   - история портфеля — точка в KV каждые ~15 мин (пишет sync-portfolio);
-- **MOEX — только по HTTP** (`http://iss.moex.com/iss`): HTTPS-сертификат
-  «Russian Trusted Sub CA» не доверяется Cloudflare (526).
 - **Кэш/служебное** (`.wrangler/`, `.sync-out/`, `.DS_Store`, `.shots-*`) — в `.gitignore`.
 - Секреты — `credentials/` и `HANDOFF.md` — в `.gitignore`, в репо не попадают.

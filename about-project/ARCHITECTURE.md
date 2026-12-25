@@ -52,7 +52,7 @@ portfolio/
 │   │                              (оболочка дашборда + клиентский JS в 3 файлах)
 │   ├── config.js                ← Кошельки, токены пулов, палитра
 │   ├── rates.js                 ← Курсы валют (CoinGecko/Coinbase/ЦБ) + F&G + mcap
-│   ├── rf.js                    ← кошелёк Other assets: AKMMA (MOEX ISS по HTTP) + ручные активы
+│   ├── rf.js                    ← кошелёк Other assets: ручные активы (KV manual)
 │   └── pools.js                 ← Логика пулов: классификация, средние APY, рендер
 ├── scripts/
 │   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк: Zerion + РФ + ручные + история + курсы → KV
@@ -76,11 +76,11 @@ portfolio/
 | Хочешь изменить | Файл |
 |---|---|
 | Добавить/удалить кошелёк | `src/config.js` → `WALLETS` |
-| Изменить РФ-активы (AKMMA и т.п.) | `src/config.js` → `RF_WALLET` |
+| Изменить кошелёк Other assets | `src/config.js` → `RF_WALLET` (id/name), ручные активы — KV `manual` |
 | Список токенов для пулов | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
 | Новый API-endpoint / роут | `src/index.js` → `fetch()` (секция маршрутов) |
 | Логику расчёта курсов | `src/rates.js` |
-| Логику РФ-кошелька / MOEX | `src/rf.js` → `rfWalletSnapshot()` |
+| Логику кошелька Other assets | `src/rf.js` → `rfWalletSnapshot()` |
 | Внешний вид дашборда | `src/dashboard.js` (HTML/CSS + DASHBOARD_JS / DASHBOARD_JS2) |
 | Внешний вид пулов | `src/pools.js` → `renderPoolsPage()` |
 | Порог TVL пулов | `src/pools.js` → `MIN_TVL` |
@@ -102,7 +102,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 - **Тяжёлую работу делает внешний скрипт** `scripts/sync-pools.mjs` (запускается
   в GitHub Actions). Он пишет готовые строки в KV, Worker только отдаёт их (≈0 CPU).
 - **Сборку портфеля тоже делает внешний скрипт** `scripts/sync-portfolio.mjs`
-  (Zerion + MOEX + курсы + история) — не только из-за CPU, но и потому что
+  (Zerion + ручные активы + курсы + история) — не только из-за CPU, но и потому что
   **с egress-IP Cloudflare Zerion отдаёт 429** (см. §10). Скрипт пишет готовый
   `snapshot` в KV, Worker его только читает.
 
@@ -155,7 +155,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 ```
 refreshRates(env)          → CoinGecko/Coinbase/CBR/F&G → KV rates
 refreshAll(env)            → Zerion portfolio+positions (2 кошелька, + Aave Health Factor)
-                           → rfWalletSnapshot(env): MOEX AKMMA (₽) + ручные активы (KV manual)
+                           → rfWalletSnapshot(env): ручные активы (KV manual, ₽)
                            → KV snapshot + точка истории {t,total,mcap} → KV history
 ```
 
@@ -219,10 +219,9 @@ GET /api/refresh:
 |---|---|---|
 | **Rabby wallet** | `0x8d957ca626df9280dc0662f39fc76d4f250ae2f1` (Zerion) | USD |
 | **Tangem wallet** | `0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb` (Zerion; изменён 2026-11-04, старый `0x374d…577b` не используется) | USD |
-| **Other assets** (бывший Russian Stocks) | синтетический (MOEX), 20 паёв АКММ + ручные активы | **RUB** |
+| **Other assets** (бывший Russian Stocks) | синтетический, только ручные активы | **RUB** |
 
-Other assets — **не блокчейн**, считается в `rfWalletSnapshot()`:
-- AKMMA: цена пая INAV × 20 → ₽ (показывается в рублях)
+Other assets — **не блокчейн**, считается в `rfWalletSnapshot()` (AKMMA и MOEX удалены 2026-12-25):
 - Ручные активы (золото/наличные/вклады; ➕ Add asset — название + стоимость ₽, удаление ✕):
   хранятся в KV `manual` как `[{id, name, value}]`; старый формат `{units, priceRub}` поддерживается.
 - После POST/DELETE `/api/manual` функция `updateSnapshotRF()` сразу пересобирает wallet-c
@@ -303,7 +302,6 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Источник | Что берём | Статус с IP Cloudflare Worker'а | Статус с Mac / GH Actions | Нюанс |
 |---|---|---|---|---|
 | **Zerion** (ключ) | портфели кошельков | ❌ **429** `Too many free organizations` (лимит `freeorgip`) | ✅ 200 | поэтому синк в GH Actions; воркер к Zerion не ходит |
-| **MOEX ISS** | AKMMA в Other assets (цена пая INAV) | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | только `src/rf.js`, `http://iss.moex.com/iss`; USD/RUB-курсы из rates.js убраны |
 | **CoinGecko** | BTC/ETH/USDT/USDC, total mcap | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
@@ -316,7 +314,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 > Zerion: тариф developer: 2000 запросов/сутки, 3/сек, плюс `freeorgip` — «слишком много
 > бесплатных организаций с одного IP» (все egress-IP Cloudflare). BestChange API
 > публично недоступен; пары USDT/RUB удалены с крупных бирж → USDT→₽ через CoinGecko.
-> MOEX-курсы (USD/RUB) из `rates.js` убраны (не нужны, лишние запросы).
+> MOEX в проекте не используется (AKMMA и MOEX-курсы удалены 2026-12-25).
 
 ---
 

@@ -52,7 +52,6 @@ node scripts/sync-pools.mjs
 | Задача | Файл + где именно |
 |---|---|
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
-| Изменить Other assets (AKMMA) | `src/config.js` → `RF_WALLET.holdings` |
 | Full Portfolio (3-я колонка верхнего блока: обзор + график + Own/Borrowed) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=30`, `/api/data`) |
 | Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()`; API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
@@ -63,7 +62,7 @@ node scripts/sync-pools.mjs
 | Новый API-endpoint | `src/index.js` → блок `if (url.pathname === "/api/...")` |
 | Внешний вид дашборда | `src/dashboard.js` (HTML/CSS в `DASHBOARD_HTML`, JS в `DASHBOARD_JS` / `DASHBOARD_JS2`) |
 | Источники курсов | `src/rates.js` → `fetchPx()` / `fetchCbr()` / `fetchMcap()` |
-| Логика РФ-кошелька / MOEX | `src/rf.js` → `rfWalletSnapshot()` (URL MOEX — `const ISS`) |
+| Логика кошелька Other assets | `src/rf.js` → `rfWalletSnapshot()` (ручные активы из KV `manual`) |
 | Синк портфеля | `scripts/sync-portfolio.mjs` + `.github/workflows/sync-portfolio.yml` |
 | Синк пулов | `scripts/sync-pools.mjs` + `.github/workflows/sync-pools.yml` |
 
@@ -88,7 +87,7 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-25): HTML 10903, dash.js 17653, dash2.js 7873, dash3.js 7664 — всё ок.
+Текущие (2026-12-25): HTML 10903, dash.js 17699, dash2.js 7873, dash3.js 7664 — всё ок.
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
@@ -133,7 +132,6 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
 | Источник | Из воркера (IP Cloudflare) | С Mac / GitHub Actions |
 |---|---|---|
 | Zerion | ❌ 429 `Too many free organizations` (лимит `freeorgip`) | ✅ 200 |
-| MOEX ISS | HTTPS ❌ 526 (сертификат «Russian Trusted Sub CA»); **HTTP ✅ 200** | HTTPS ❌; **HTTP ✅** |
 | CoinGecko | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 |
 | Coinpaprika | ❌ 402 payment_required | ✅ 200 |
 | CoinLore (mcap) | ✅ 200 | ✅ 200 |
@@ -143,8 +141,7 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
 - Портфель/курсы/историю синкает **GitHub Actions** (`scripts/sync-portfolio.mjs`),
   запуск — `workflow_dispatch` из крона воркера (`GITHUB_DISPATCH_TOKEN`).
 - Воркер к Zerion **не ходит** (и не должен — иначе 429 и испорченный снапшот).
-- MOEX (только `src/rf.js`, AKMMA в Other assets) — **всегда по HTTP**
-  (`http://iss.moex.com/iss`). MOEX-курсы (USD/RUB) из `rates.js` убраны (не нужны).
+- MOEX в проекте не используется (AKMMA и MOEX-курсы удалены 2026-12-25).
 - Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), CBR, F&G.
 
 ### 3.6. Не ретраить 4xx (кроме 429)
@@ -335,7 +332,6 @@ gh workflow run sync-pools.yml
 | Симптом | Вероятная причина | Что делать |
 |---|---|---|
 | Все крипто-кошельки ERR `Zerion … 429` | Воркер сам ходит к Zerion / сломан GH-синк | Проверить, что воркер не вызывает `refreshAll`; `gh run list` / `gh workflow run sync-portfolio.yml` |
-| Other assets ERR `MOEX … 526` | Где-то остался `https://iss.moex.com` | Заменить на `http://iss.moex.com` |
 | Курсы `usdtRub=null`, `totalMcap=null` | GH-синк не прошёл / KV ещё не разошёлся | `gh workflow run sync-portfolio.yml`, подождать ~60с |
 | `/api/data` пустой, `snapshot not synced yet` | KV `snapshot` пуст | Запустить `scripts/sync-portfolio.mjs` / workflow |
 | `Loading portfolios…` висит | `/dash.js` обрезан (>18880 байт) или ошибка в JS | проверить байт-размер (§3.1), `node --check` |

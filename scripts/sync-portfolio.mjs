@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/sync-portfolio.mjs
-// Внешний синк портфеля: Zerion (2 крипто-кошелька) + РФ-кошелёк (MOEX) + ручные активы
-// + точка истории + курсы. Пишет snapshot / history / rates / rf в Cloudflare KV.
+// Внешний синк портфеля: Zerion (2 крипто-кошелька) + Other assets (ручные активы)
+// + точка истории + курсы. Пишет snapshot / history / rates в Cloudflare KV.
 //
 // Почему не в Worker'е: бесплатный тариф Workers ходит с общих egress-IP Cloudflare,
 // на которых Zerion режет по лимиту freeorgip («Too many free organizations» → 429),
@@ -59,7 +59,7 @@ const env = {
 // 1) Курсы: CoinGecko с IP GitHub-раннера работает (с IP Cloudflare — 429)
 await refreshRates(env).catch((e) => console.error("rates:", e.message));
 
-// 2) Снапшот портфеля: Zerion + Other assets (AKMMA MOEX + ручные) + точка истории
+// 2) Снапшот портфеля: Zerion + Other assets (ручные) + точка истории
 const snap = await refreshAll(env);
 
 for (const w of snap.wallets) {

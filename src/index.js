@@ -154,12 +154,12 @@ export async function refreshAll(env) {
     });
     await new Promise((r) => setTimeout(r, 250)); // разносим запросы, чтобы не ловить 429
   }
-  // Синтетический РФ-кошелёк (MOEX: паи АКММ и т.п.) — в рублях, env для курса USDT→₽
+  // Синтетический кошелёк «Other assets» (ручные активы, ₽), env для курса USDT→₽
   try {
     wallets.push(await rfWalletSnapshot(env));
   } catch (e) {
     wallets.push({
-      id: "wallet-c", name: "Other assets", address: "MOEX", sources: [],
+      id: "wallet-c", name: "Other assets", address: "Manual", sources: [],
       ok: false, error: String(e.message || e), portfolio: null, positions: [],
       categories: { stable: 0, crypto: 0, defi: 0, borrowed: 0 }, health: null,
       posError: null, checkedAt: new Date().toISOString(),
@@ -207,7 +207,7 @@ async function getSnapshot(env) {
 }
 
 // Пересобирает кошелёк «Other assets» в снапшоте из KV manual сразу после add/del
-// (не дожидаясь GH-синка). Не-ручные позиции (AKMMA) берём из текущего снапшота.
+// (не дожидаясь GH-синка).
 async function updateSnapshotRF(env) {
   try {
     const raw = await env.DATA.get(KV_KEY);
@@ -215,7 +215,6 @@ async function updateSnapshotRF(env) {
     const snap = JSON.parse(raw);
     const w = (snap.wallets || []).find((x) => x.id === "wallet-c");
     if (!w) return;
-    const base = (w.positions || []).filter((p) => !p.manualId);
     let rate = w.portfolio && w.portfolio.total && w.portfolio.totalUsd
       ? w.portfolio.total / w.portfolio.totalUsd : 0;
     if (!(rate > 0)) {
@@ -227,9 +226,8 @@ async function updateSnapshotRF(env) {
     if (!(rate > 0)) rate = 90;
     const rawM = await env.DATA.get(KV_MANUAL);
     const manual = rawM ? JSON.parse(rawM) : [];
-    const positions = base.slice();
+    const positions = [];
     let totalRub = 0;
-    for (const p of base) totalRub += Number(p.value) || 0;
     for (const m of manual) {
       const valueRub = m.value != null ? Number(m.value) : (Number(m.units) || 0) * (Number(m.priceRub) || 0);
       if (!(valueRub > 0)) continue;

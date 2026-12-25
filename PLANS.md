@@ -7,7 +7,7 @@ _Обновлено: 2026-12-19._
 - **Дашборд портфеля**: https://portfolio.leonidengel.workers.dev
   - Zerion API (ключ в `credentials/zerion-key.txt`); кошельки в `src/config.js` → WALLETS:
     Rabby (`0x8d95…`), Tangem (`0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb`, изменён 2026-11-04),
-    Other assets (AKMMA на MOEX, 20 паёв + ручные активы, ₽; бывший Russian Stocks).
+    Other assets (ручные активы, ₽; бывший Russian Stocks; AKMMA и MOEX удалены 2026-12-25).
   - Общий donut сверху (нетто: DeFi за вычетом долга), активы, курсы, F&G, история, DeBank/Krystal.
   - Рендер в браузере: worker отдаёт статичную оболочку (`src/dashboard.js` → `/dash.js`, `/dash2.js`),
     браузер тянет `/api/data`, `/api/rates`, `/api/history` из KV.
@@ -28,8 +28,9 @@ _Обновлено: 2026-12-19._
     best blue-chip / stable / fix, APY-окна 24ч/7–180 дней (DefiLlama chart).
   - Обновляет `scripts/sync-pools.mjs` (GitHub Actions `17 * * * *` / вручную) → KV.
 - **Курсы и рынок**: CoinGecko (+ fallback Coinbase, CBR, CoinLore, alternative.me);
-  TTL 20 мин; `totalMcap` + круговой Fear & Greed в блоке Markets. MOEX-курсы (USD/RUB)
-  убраны из `rates.js` (не нужны, лишние запросы).
+  TTL 20 мин; в Markets — виджеты в стиле Dropstab: Total M.Cap (значение, 24h change,
+  график 7д) и Fear Index (статус, таймер, кольцо, `fng24h`/`fng7d`). MOEX полностью
+  убран из проекта (AKMMA и MOEX-курсы удалены 2026-12-25).
 - **Лендинг-заглушка**: https://lp.leonidengel.workers.dev (`lp/src/index.js`) — не развивается.
 - **CI/CD**: `deploy-worker.yml` (push→deploy), `sync-portfolio.yml`, `sync-pools.yml`;
   секреты GitHub: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ZERION_API_KEY`.
@@ -41,7 +42,7 @@ _Обновлено: 2026-12-19._
   клиентский рендер, чанкинг, внешние синки. При нехватке — Workers Paid $5/мес.
 - **Zerion** (developer, free): 2000 запросов/сутки, 3/сек, **`freeorgip`** — с общих IP
   Cloudflare бесплатные организации получают 429 → запросы только из CI/Mac.
-- **MOEX ISS**: HTTPS-сертификат «Russian Trusted Sub CA» → 526 у Cloudflare; **только HTTP**.
+- **MOEX**: не используется — AKMMA и MOEX-курсы удалены (2026-12-25).
 - **CoinGecko** с IP Cloudflare — 429; **Coinpaprika** — 402 payment_required;
   fallback mcap — **CoinLore** (200).
 - **KV eventual consistency** — до ~60 сек после записи.

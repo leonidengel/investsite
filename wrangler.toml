@@ -2,8 +2,8 @@ name = "portfolio"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 
-# Крон: раз в 15 минут обновляем РФ-watchlist (ensureRF) через MOEX (HTTP).
-# Портфель/курсы/историю синкает внешний скрипт scripts/sync-portfolio.mjs
+# Крон: раз в 15 минут дёргает GH-синки через workflow_dispatch (GITHUB_DISPATCH_TOKEN).
+# Портфель/курсы/историю считает внешний скрипт scripts/sync-portfolio.mjs
 # (GitHub Actions, */15) — с IP Cloudflare Zerion и CoinGecko отдают 429.
 [triggers]
 crons = ["*/15 * * * *"]

@@ -2,7 +2,7 @@
 
 Сайт-дашборд инвест-портфеля на Cloudflare Workers (бесплатный тариф).
 Показывает в реальном времени портфели двух крипто-кошельков (Rabby, Tangem) + синтетический
-кошелёк «Other assets» (AKMMA на MOEX + ручные активы) + страницу «Горячие пулы» + лендинг-заглушку.
+кошелёк «Other assets» (ручные активы) + страницу «Горячие пулы» + лендинг-заглушку.
 
 **Деплой:** Cloudflare Workers · **Репозиторий:** https://github.com/leonidengel/investsite (публичный)
 
@@ -25,7 +25,7 @@
   бесплатного тарифа: 10 мс CPU/запрос и ~18.9 KB на ответ.
 - **Внешние синки в GitHub Actions** (тяжёлая работа и API, режущие IP Cloudflare):
   - `scripts/sync-portfolio.mjs` (`*/15`, триггерит крон воркера): Zerion (портфели 2 кошельков) +
-    Other assets (AKMMA MOEX + ручные) + история стоимости + курсы → KV.
+    Other assets (ручные активы) + история стоимости + курсы → KV.
   - `scripts/sync-pools.mjs` (раз в час, триггерит крон воркера): дамп DefiLlama (10.9 MB) →
     классификация пулов → средние APY → HTML/JSON в KV.
 - **Крон Worker'а** (`*/15`): дёргает `sync-portfolio.yml` (`workflow_dispatch` по секрету
@@ -33,8 +33,7 @@
   (если кэш пулов старше ~55 мин).
 - **Почему Zerion/CoinGecko не в воркере:** с egress-IP Cloudflare Zerion отдаёт
   `429 Too many free organizations` (лимит `freeorgip`), CoinGecko — `429 Rate Limit`.
-  С IP GitHub Actions они работают (200). MOEX — только по HTTP (HTTPS-сертификат
-  «Russian Trusted Sub CA» Cloudflare не доверяет → 526).
+  С IP GitHub Actions они работают (200).
 - **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
   Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
 - **Верхний блок «All wallets»:** три колонки — `Markets` | `All wallets + donut` | `Full Portfolio`.
@@ -51,8 +50,9 @@
 - **Rabby wallet**: `0x8d957ca626df9280dc0662f39fc76d4f250ae2f1` — источники: DeBank, Krystal
 - **Tangem wallet**: `0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb` — источник: DeBank
   (адрес изменён 2026-11-04; старый `0x374d…577b` больше не отслеживается)
-- **Other assets** (бывший Russian Stocks): синтетический кошелёк в ₽ — 20 паёв АКММ (MOEX) +
-  ручные активы (название + стоимость ₽). В карточке — ➕ Add asset и ✕ для удаления.
+- **Other assets** (бывший Russian Stocks): синтетический кошелёк в ₽ — только ручные активы
+  (название + стоимость ₽). В карточке — ➕ Add asset и ✕ для удаления.
+  AKMMA и MOEX удалены (2026-12-25).
 
 ---
 
