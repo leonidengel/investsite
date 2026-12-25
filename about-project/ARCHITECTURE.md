@@ -14,9 +14,9 @@
 
 - **Дашборд** (`/`): состав портфеля по 3 кошелькам (Rabby, Tangem + Other assets) — высокая сегментированная полоса,
   курсы валют/индекс страха и жадности, карточки позиций с APR/Health Factor.
-  Верхний блок «All wallets» — 3 колонки одинаковой ширины: Markets | All wallets (полоса состава) | **Full Portfolio**
-  (стоимость, изменение, годовой график → `/dash3.js` → `fpHtml()`). В центре — высокая полоса
-  состава портфеля `portfolioBarHtml`: Stablecoins / Crypto / In DeFi (net) / Borrowed + Own/Borrowed.
+  Верхний блок «All wallets» — 2 колонки одинаковой ширины: Markets | объединённая колонка, где сверху
+  **Full Portfolio** (стоимость, изменение, годовой график → `/dash3.js` → `fpHtml()`), снизу — итог,
+  статистика и высокая полоса состава портфеля `portfolioBarHtml`: Stablecoins / Crypto / In DeFi (net) / Borrowed + Own/Borrowed.
   Блок Russian Instruments удалён (2026-12-25).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
@@ -117,8 +117,8 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~11.4 KB | разметка + CSS |
-| `/dash.js` | ~18.0 KB | основная логика рендера |
+| HTML-оболочка (`/`) | ~11.6 KB | разметка + CSS |
+| `/dash.js` | ~18.1 KB | основная логика рендера |
 | `/dash2.js` | ~9.2 KB | курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USDT, полоса состава портфеля, ручные активы |
 | `/dash3.js` | ~9.4 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 

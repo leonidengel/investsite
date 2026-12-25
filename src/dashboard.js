@@ -49,10 +49,13 @@ export const DASHBOARD_HTML = `<!doctype html>
   .warn { background:#fff7e6; border:1px solid #f0d9a8; color:#8a5a00; padding:10px 14px;
           border-radius:10px; margin-bottom:18px; font-size:13px; }
   .warn code { background:#fff0c7; padding:2px 6px; border-radius:4px; }
-  .comb-cols { display:grid; grid-template-columns:repeat(3, 1fr); margin-top:2px; }
+  .comb-cols { display:grid; grid-template-columns:repeat(2, 1fr); margin-top:2px; }
   .comb-col { padding:0 18px; min-width:0; }
   .comb-col:first-child { padding-left:0; }
   .comb-col + .comb-col { border-left:1px solid #e4e8f0; }
+  #fullCol > h3.sec:first-child { margin-top:0; }
+  .aw-bottom { margin-top:10px; padding-top:12px; border-top:1px dashed #e4e8f0; }
+  .aw-bottom .pb-wrap { border-top:0; padding-top:0; margin-top:10px; }
   .rate { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:13px; padding:4px 0; }
   .rate span { color:#5a6478; }
   .rate b { font-variant-numeric:tabular-nums; }
@@ -423,10 +426,10 @@ function render(snap) {
       '<span class="time">updated ' + timeAgo(snap.updatedAt) + "</span></div>" +
       '<div class="comb-cols">' +
       ratesHtml(MARKETS) +
-      '<div class="comb-col"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
+      '<div class="comb-col"><div id="fullCol"></div>' +
+      '<div class="aw-bottom"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
       defiRow(c.cats) +
-      portfolioBarHtml(c) + "</div>" +
-      '<div class="comb-col" id="fullCol"></div>' +
+      portfolioBarHtml(c) + "</div></div>" +
       "</div></div>";
   }
   snap.wallets.forEach(function(w, i){ html += walletCard(w, i); });
