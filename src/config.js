@@ -2,20 +2,20 @@
 // sources — ссылки на оригинальные сайты-сканы (DeBank / Krystal).
 export const WALLETS = [
   {
+    id: "wallet-b",
+    name: "Tangem wallet",
+    address: "0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb",
+    sources: [
+      { name: "DeBank", url: "https://debank.com/profile/0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb" },
+    ],
+  },
+  {
     id: "wallet-a",
     name: "Rabby wallet",
     address: "0x8d957ca626df9280dc0662f39fc76d4f250ae2f1",
     sources: [
       { name: "DeBank", url: "https://debank.com/profile/0x8d957ca626df9280dc0662f39fc76d4f250ae2f1" },
       { name: "Krystal", url: "https://defi.krystal.app/account/0x8d957ca626df9280dc0662f39fc76d4f250ae2f1/positions" },
-    ],
-  },
-  {
-    id: "wallet-b",
-    name: "Tangem wallet",
-    address: "0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb",
-    sources: [
-      { name: "DeBank", url: "https://debank.com/profile/0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb" },
     ],
   },
 ];
