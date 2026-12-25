@@ -57,7 +57,6 @@ export const DASHBOARD_HTML = `<!doctype html>
   .rate span { color:#5a6478; }
   .rate b { font-variant-numeric:tabular-nums; }
   .mk-widgets { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:2px 0 10px; }
-  .mk-widgets .mk-widget:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .mk-widget { background:#fff; border:1px solid #e8ecf4; border-radius:12px; padding:9px 10px; min-height:118px; min-width:0;
                display:flex; flex-direction:column; box-shadow:0 1px 2px rgba(16,24,40,.04); }
   .mk-w-label { font-size:11px; color:#8b93a7; font-weight:600; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -78,6 +77,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .mk-fng-hist b { font-size:12px; }
   .mk-fng-hist span { font-size:10px; color:#8b93a7; white-space:nowrap; }
   .mk-w-na { color:#8b93a7; font-size:12px; padding:10px 0; }
+  .mk-w-note { margin-top:auto; color:#8b93a7; font-size:10px; padding-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   @media (max-width:640px) {
     .top-row { grid-template-columns:1fr; }
   }
@@ -560,6 +560,21 @@ function coinWidgetHtml(id, label, price, fmt) {
     '<span class="mk-w-chg" id="' + id + 'Chg"></span></div>' +
     '<div class="mk-w-chart" id="' + id + 'Chart"></div></div>';
 }
+// Виджет курса USD ЦБ РФ (без графика — курс на день + изменение к предыдущему)
+function usdWidgetHtml(r) {
+  var v = r && r.usdRub != null ? Number(r.usdRub) : null;
+  var prev = r && r.usdRubPrev != null ? Number(r.usdRubPrev) : null;
+  var chg = "";
+  if (v != null && prev) {
+    var up = v >= prev;
+    chg = '<span class="mk-w-chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") +
+      Math.abs((v - prev) / prev * 100).toFixed(2) + "%</span>";
+  }
+  var note = prev != null ? "ЦБ РФ · пред. " + fmtRUB(prev) : "ЦБ РФ · курс на день";
+  return '<div class="mk-widget"><div class="mk-w-label">$ USD (CBR)</div>' +
+    '<div class="mk-w-val"><b>' + (v != null ? fmtRUB(v) : "—") + "</b>" + chg + "</div>" +
+    '<div class="mk-w-chart mk-w-note">' + note + "</div></div>";
+}
 function ratesHtml(r) {
   r = r || {};
   return '<h3 class="sec">Markets</h3>' +
@@ -567,6 +582,7 @@ function ratesHtml(r) {
     mcapWidgetHtml(r) + fngWidgetHtml(r) +
     coinWidgetHtml("btc", "₿ Bitcoin", r.btcUsd) +
     coinWidgetHtml("eth", "Ξ Ethereum", r.ethUsd) +
+    usdWidgetHtml(r) +
     coinWidgetHtml("usdt", "₮ USDT→₽", r.usdtRub, fmtRUB) + "</div>";
 }
 // Общая капитализация в $T/$B

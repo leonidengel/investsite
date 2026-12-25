@@ -60,11 +60,11 @@
 
 ## Курсы, F&G, история
 
-- Верхний ряд: **Markets** (виджеты Total M.Cap, Fear Index, BTC, ETH, USDT→₽) |
+- Верхний ряд: **Markets** (виджеты Total M.Cap, Fear Index, BTC, ETH, $ USD (CBR), USDT→₽) |
   **верхний ряд** Full Portfolio (+ полоса состава) + Markets.
 - Источники: CoinGecko (BTC/ETH/USDT, mcap, недельные графики), **BestChange** (USDT→₽ — лучший курс
   из таблицы USDT BEP20→Сбербанк, фолбэк — средневзвешенный/CoinGecko), Coinbase (fallback BTC/ETH),
-  alternative.me (F&G), CoinLore (fallback mcap).
+  cbr-xml-daily.ru (курс USD ЦБ РФ для виджета), alternative.me (F&G), CoinLore (fallback mcap).
   Кэш — KV `rates`/`coinCharts` (TTL 20 мин / 55 мин), обновляет GH-синк.
 - **Нетто-состав:** DeFi показывается за вычетом долга; «All wallets» = сумма сегментов полосы;
   долг — отдельной красной строкой.

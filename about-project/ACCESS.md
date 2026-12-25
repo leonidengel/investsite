@@ -133,6 +133,7 @@ credentials/
 
 | Источник | Endpoint | Зачем | Статус с IP Cloudflare |
 |---|---|---|---|
+| cbr-xml-daily.ru | `www.cbr-xml-daily.ru/daily_json.js` | курс USD ЦБ РФ (+ Previous) для виджета | ✅ 200 |
 | CoinGecko | `api.coingecko.com/api/v3/...` | BTC/ETH/USDT (фолбэк), total mcap, недельные графики | ❌ 429 (используется из GH Actions) |
 | BestChange | `www.bestchange.ru/tether-bep20-to-sberbank.html` | USDT→₽ (лучший курс из таблицы, HTML windows-1251 ~690KB) | только GH Actions ✅ 200 (воркер не парсит) |
 | Coinpaprika | `api.coinpaprika.com/v1/global` | fallback total mcap | ❌ 402 payment_required |

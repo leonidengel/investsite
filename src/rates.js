@@ -98,11 +98,29 @@ function fngAgo(arr, agoSec) {
   return best && Number.isFinite(best.v) ? best.v : null;
 }
 
+// Курс USD ЦБ РФ (cbr-xml-daily.ru — зеркало ЦБ, без ключа): текущий + предыдущий
+// (Previous — для изменения за день в виджете "$ USD (CBR)").
+async function fetchCbrUsd() {
+  const r = await fetchRetry("https://www.cbr-xml-daily.ru/daily_json.js");
+  if (!r) return { usdRub: null, usdRubPrev: null };
+  try {
+    const j = await r.json();
+    const v = j.Valute && j.Valute.USD;
+    return {
+      usdRub: v && v.Value != null ? Number(v.Value) : null,
+      usdRubPrev: v && v.Previous != null ? Number(v.Previous) : null,
+    };
+  } catch (e) {
+    return { usdRub: null, usdRubPrev: null };
+  }
+}
+
 export async function fetchRates() {
-  const [px, fng, mcap] = await Promise.all([
+  const [px, fng, mcap, cbr] = await Promise.all([
     fetchPx(),
     fetchRetry("https://api.alternative.me/fng/?limit=10"), // текущее + история на неделю
     fetchMcap(),
+    fetchCbrUsd(),
   ]);
   const arr = fng ? ((await fng.json().catch(() => ({})))?.data || []) : [];
   const d = arr[0] || null;
@@ -110,6 +128,8 @@ export async function fetchRates() {
     btcUsd: px.btcUsd ?? null,
     ethUsd: px.ethUsd ?? null,
     usdtRub: px.usdtRub ?? null, // USDT → ₽ (виджет Markets и РФ-конвертация)
+    usdRub: cbr.usdRub ?? null,  // курс USD ЦБ РФ (виджет "$ USD (CBR)")
+    usdRubPrev: cbr.usdRubPrev ?? null,
     totalMcap: mcap.value ?? null,       // общая капитализация, $
     mcapSource: mcap.source ?? null,     // "coingecko" | "coinpaprika" | "coinlore"
     fng: d ? Number(d.value) : null,
