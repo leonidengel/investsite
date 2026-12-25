@@ -9,9 +9,11 @@ const KV_POOLS_HTML = "poolsHtml";
 const KV_POOLS_JSON = "poolsJson";
 const KV_RATES = "defiRates"; // APR/TVL по протоколам (строит sync-pools.mjs из дампа DefiLlama)
 const KV_RATES_CACHE = "rates"; // курсы + F&G + mcap (пишет sync-portfolio.mjs)
-const KV_HISTORY = "history"; // временной ряд стоимости портфеля {t, total}[] (крон каждые 15 мин)
+const KV_HISTORY = "history"; // сырой временной ряд {t,total,mcap}[] (15 мин, ~41 день)
+const KV_HISTORY_DAILY = "historyDaily"; // дневная история (1 точка/день) — для годового графика
 const KV_MANUAL = "manual";    // ручные активы (Other assets): [{id, name, value}] — стоимость в ₽
 const HISTORY_CAP = 4000;      // ~41 день по 96 точек/сутки — хватает на 30 дней
+const HISTORY_DAILY_CAP = 400; // ~1 год + запас дневных точек
 
 // ---------- Zerion API ----------
 function zerionAuth(apiKey) {
@@ -198,9 +200,29 @@ async function saveHistoryPoint(env, wallets) {
     // Защита от выбросов: скачок >35% меньше чем за 2ч — почти наверняка
     // сбой одного источника (а не реальное движение), точку пропускаем.
     if (prev && now - prev.t < 2 * 60 * 60 * 1000 && Math.abs(total - prev.total) / prev.total > 0.35) return;
-    hist.push({ t: now, total: Math.round(total * 100) / 100, mcap });
+    const point = { t: now, total: Math.round(total * 100) / 100, mcap };
+    hist.push(point);
     if (hist.length > HISTORY_CAP) hist = hist.slice(-HISTORY_CAP);
     await env.DATA.put(KV_HISTORY, JSON.stringify(hist));
+    // Дневная история для годового графика: одна точка на UTC-день (обновляем
+    // сегодняшнюю по мере синков, новые дни добавляем), cap ~400 дней.
+    try {
+      const rawD = await env.DATA.get(KV_HISTORY_DAILY);
+      let daily = rawD ? JSON.parse(rawD) : [];
+      if (!Array.isArray(daily)) daily = [];
+      daily = daily.filter((p) => p && Number.isFinite(p.total) && p.total > 0);
+      const day = new Date(now).toISOString().slice(0, 10);
+      const lastD = daily.length ? daily[daily.length - 1] : null;
+      if (lastD && new Date(lastD.t).toISOString().slice(0, 10) === day) {
+        daily[daily.length - 1] = point;
+      } else {
+        daily.push(point);
+      }
+      if (daily.length > HISTORY_DAILY_CAP) daily = daily.slice(-HISTORY_DAILY_CAP);
+      await env.DATA.put(KV_HISTORY_DAILY, JSON.stringify(daily));
+    } catch (e) {
+      console.log("historyDaily:", e.message);
+    }
   } catch (e) {
     console.log("history:", e.message);
   }
@@ -448,12 +470,14 @@ export default {
         return json({ error: "method" }, { status: 405 });
       }
       if (url.pathname === "/api/history") {
-        const raw = await env.DATA.get(KV_HISTORY);
+        const days = Number(url.searchParams.get("days") || 7);
+        // Длинные окна (>45 дней) отдаём из дневной истории (лёгкий KV и JSON);
+        // короткие — из сырой 15-минутной.
+        const raw = await env.DATA.get(days > 45 ? KV_HISTORY_DAILY : KV_HISTORY);
         if (!raw) return json([]);
         const histAll = JSON.parse(raw);
         // Страховка от старых битых точек: нулевые/невалидные total не отдаём
         const hist = (Array.isArray(histAll) ? histAll : []).filter((p) => p && Number.isFinite(p.total) && p.total > 0);
-        const days = Number(url.searchParams.get("days") || 7);
         // Окно по времени (а не по числу точек): после чистки/пропусков точек
         // «30 дней» действительно означают последние 30 дней.
         const since = Date.now() - days * 86400000;

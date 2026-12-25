@@ -14,8 +14,8 @@
 
 - **Дашборд** (`/`): общий donut по 3 кошелькам (Rabby, Tangem + Other assets),
   курсы валют/индекс страха и жадности, карточки позиций с APR/Health Factor.
-  Верхний блок «All wallets» — 3 колонки: Markets | All wallets + donut | **Full Portfolio**
-  (стоимость, изменение, график за 30 дней + инфографика Own funds / Borrowed →
+  Верхний блок «All wallets» — 3 колонки одинаковой ширины: Markets | All wallets + donut | **Full Portfolio**
+  (стоимость, изменение, годовой график + инфографика Own funds / Borrowed →
   `/dash3.js` → `fpHtml()`). Блок Russian Instruments удалён (2026-12-25).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
@@ -119,7 +119,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 | HTML-оболочка (`/`) | ~10.9 KB | разметка + CSS |
 | `/dash.js` | ~17.7 KB | основная логика рендера |
 | `/dash2.js` | ~7.9 KB | курсы, виджеты Total M.Cap / Fear Index, donut/legend, ручные активы |
-| `/dash3.js` | ~7.7 KB | график Total M.Cap + Full Portfolio (график + Own/Borrowed), старт поллинга |
+| `/dash3.js` | ~7.7 KB | график Total M.Cap + Full Portfolio (годовой график + Own/Borrowed), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной
@@ -261,7 +261,8 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 |---|---|---|
 | `snapshot` | sync-portfolio.mjs (GH Actions) | портфели кошельков (для `/api/data`) |
 | `rates` | sync-portfolio.mjs (fallback — воркер при TTL>20м) | курсы + F&G + mcap (TTL 20 мин) |
-| `history` | sync-portfolio.mjs | массив `{t, total, mcap}[]`, cap 4000 точек |
+| `history` | sync-portfolio.mjs (saveHistoryPoint) | сырой ряд `{t,total,mcap}[]`, 15 мин, cap 4000 (~41 день) |
+| `historyDaily` | sync-portfolio.mjs (saveHistoryPoint) | дневной ряд (1 точка/UTC-день), cap 400 — для годового графика (`/api/history?days=365`) |
 | `manual` | `/api/manual` POST/DELETE | ручные активы Other assets: `[{id, name, value}]` |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
 | `poolsIndex` | sync-pools.mjs | `{updatedAt, cats:[...]}` для `/api/pools` |
@@ -286,7 +287,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `GET /pools` | HTML-оболочка пулов (из KV `poolsHtml`) |
 | `GET /api/data` | snapshot портфелей |
 | `GET /api/rates` | курсы + F&G + mcap |
-| `GET /api/history?days=7` | история стоимости (точки `{t,total,mcap}`; окна прореживаются до ≤200 точек) |
+| `GET /api/history?days=7` | история стоимости: `days≤45` — сырой `history`, `days>45` — дневной `historyDaily`; окна прореживаются до ≤200 точек |
 | `GET /api/pools` | индекс категорий `{updatedAt, cats}` |
 | `GET /api/pools?cat=blueChip` | пулы одной категории |
 | `GET /api/defirates?q=Сеть~проект~символ,...` | APR/TVL позиций |

@@ -36,11 +36,12 @@
   С IP GitHub Actions они работают (200).
 - **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
   Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
-- **Верхний блок «All wallets»:** три колонки — `Markets` | `All wallets + donut` | `Full Portfolio`.
+- **Верхний блок «All wallets»:** три колонки одинаковой ширины — `Markets` | `All wallets + donut` | `Full Portfolio`.
   Markets: виджеты в стиле Dropstab — **Total M.Cap** (значение, изменение за 24ч, график по
   истории mcap) и **Fear Index** (статус, таймер до обновления, кольцо с числом, значения
   24h ago / 7d ago) + строки курсов. Full Portfolio: стоимость портфеля, изменение и график
-  за 30 дней из `/api/history` (история прореживается до ≤200 точек на ответ), под графиком —
+  за год из `/api/history?days=365` (дневная история `historyDaily`, ≤400 дней; сырые 15-мин
+  точки `history` ~41 день — для коротких окон; ответ прореживается до ≤200 точек), под графиком —
   инфографика Own funds / Borrowed (процент своих и заёмных средств).
 
 ---

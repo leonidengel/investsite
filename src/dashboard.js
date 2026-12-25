@@ -48,7 +48,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .warn { background:#fff7e6; border:1px solid #f0d9a8; color:#8a5a00; padding:10px 14px;
           border-radius:10px; margin-bottom:18px; font-size:13px; }
   .warn code { background:#fff0c7; padding:2px 6px; border-radius:4px; }
-  .comb-cols { display:grid; grid-template-columns:1fr 1.2fr 1.4fr; margin-top:2px; }
+  .comb-cols { display:grid; grid-template-columns:repeat(3, 1fr); margin-top:2px; }
   .comb-col { padding:0 18px; min-width:0; }
   .comb-col:first-child { padding-left:0; }
   .comb-col + .comb-col { border-left:1px solid #e4e8f0; }
@@ -87,8 +87,8 @@ export const DASHBOARD_HTML = `<!doctype html>
   .chg { font-size:12px; font-weight:600; }
   .chg.up { color:#0e9f6e; }
   .chg.down { color:#dc2626; }
-  .chart-wrap { display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin-bottom:6px; }
-  .legend { flex:1; min-width:170px; }
+  .chart-wrap { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:6px; }
+  .legend { flex:1; min-width:135px; }
   .li { display:flex; align-items:center; gap:8px; font-size:12px; padding:3px 0; }
   .dot { width:10px; height:10px; border-radius:3px; flex-shrink:0; }
   .lname { color:#5a6478; margin-right:4px; }
@@ -720,7 +720,7 @@ function fpHtml() {
   var box = document.getElementById("fullCol");
   if (!box) return;
   Promise.all([
-    fetch("/api/history?days=30").then(function (r) { return r.json(); }),
+    fetch("/api/history?days=365").then(function (r) { return r.json(); }),
     fetch("/api/data").then(function (r) { return r.json(); }).catch(function () { return null; }),
   ]).then(function (arr) {
     var hist = (arr[0] || []).filter(function (p) { return p && p.total != null; });
@@ -735,9 +735,10 @@ function fpHtml() {
       var diff = last - first, pct = first ? diff / first * 100 : 0;
       var up = diff >= 0;
       var spanDays = Math.max(1, Math.round((hist[hist.length - 1].t - hist[0].t) / 86400000));
+      var spanLbl = spanDays >= 330 ? "1 year" : spanDays + " day" + (spanDays === 1 ? "" : "s");
       html += '<div class="total-row"><span class="total">' + fmtUSD(shown) + "</span> " +
         '<span class="chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") + Math.abs(pct).toFixed(2) + "%</span></div>" +
-        '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanDays + " day" + (spanDays === 1 ? "" : "s") +
+        '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanLbl +
         " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div>" +
         fpSpark(hist);
     }

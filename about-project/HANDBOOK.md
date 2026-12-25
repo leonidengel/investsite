@@ -52,7 +52,7 @@ node scripts/sync-pools.mjs
 | Задача | Файл + где именно |
 |---|---|
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
-| Full Portfolio (3-я колонка верхнего блока: обзор + график + Own/Borrowed) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=30`, `/api/data`) |
+| Full Portfolio (3-я колонка верхнего блока: обзор + график + Own/Borrowed) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=365`, `/api/data`) |
 | Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()`; API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
 | Порог TVL пулов | `src/pools.js` → `const MIN_TVL` (сейчас 40 000) |
@@ -87,7 +87,7 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-25): HTML 10903, dash.js 17699, dash2.js 7873, dash3.js 7664 — всё ок.
+Текущие (2026-12-25): HTML 10902, dash.js 17699, dash2.js 7873, dash3.js 7723 — всё ок.
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;

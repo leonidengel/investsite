@@ -32,7 +32,7 @@ portfolio/
 │   ├── config.js                ← WALLETS (Rabby/Tangem) + RF_WALLET «Other assets»,
 │   │                              POOL_BLUE/STABLE_TOKENS, сети, палитра
 │   ├── pools.js                 ← логика пулов для sync-pools: классификация, средние APY, рендер
-│   ├── rates.js                 ← курсы (CoinGecko/Coinbase/CBR/F&G) + mcap
+│   ├── rates.js                 ← курсы (CoinGecko/Coinbase/CBR/F&G с историей 24h/7d) + mcap
 │   │                              (CoinGecko/Coinpaprika/CoinLore), TTL 20 мин
 │   └── rf.js                    ← rfWalletSnapshot() — кошелёк Other assets (₽): только ручные активы (manual)
 │
