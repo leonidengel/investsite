@@ -116,10 +116,10 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~9.4 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~10.9 KB | разметка + CSS |
 | `/dash.js` | ~17.7 KB | основная логика рендера |
-| `/dash2.js` | ~6.3 KB | курсы, F&G-виджет, donut/legend, ручные активы |
-| `/dash3.js` | ~5.2 KB | Full Portfolio (график + Own/Borrowed), старт поллинга |
+| `/dash2.js` | ~7.9 KB | курсы, виджеты Total M.Cap / Fear Index, donut/legend, ручные активы |
+| `/dash3.js` | ~7.7 KB | график Total M.Cap + Full Portfolio (график + Own/Borrowed), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной

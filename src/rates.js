@@ -101,14 +101,29 @@ export async function fetchMcap() {
   return null;
 }
 
+// Ближайшее к «N секунд назад» значение из истории F&G (alternative.me отдаёт дни)
+function fngAgo(arr, agoSec) {
+  if (!arr || !arr.length) return null;
+  const now = Math.floor(Date.now() / 1000);
+  let best = null;
+  for (const x of arr) {
+    const t = Number(x.timestamp);
+    if (!t) continue;
+    const d = Math.abs(now - t - agoSec);
+    if (!best || d < best.d) best = { d, v: Number(x.value) };
+  }
+  return best && Number.isFinite(best.v) ? best.v : null;
+}
+
 export async function fetchRates() {
   const [px, cbr, fng, mcap] = await Promise.all([
     fetchPx(),
     fetchCbr(),
-    fetchRetry("https://api.alternative.me/fng/?limit=1"),
+    fetchRetry("https://api.alternative.me/fng/?limit=10"), // текущее + история на неделю
     fetchMcap(),
   ]);
-  const d = fng ? ((await fng.json().catch(() => ({})))?.data?.[0]) : null;
+  const arr = fng ? ((await fng.json().catch(() => ({})))?.data || []) : [];
+  const d = arr[0] || null;
   return {
     btcUsd: px.btcUsd ?? null,
     ethUsd: px.ethUsd ?? null,
@@ -120,6 +135,8 @@ export async function fetchRates() {
     totalMcap: mcap,             // общая капитализация, $ (для графика)
     fng: d ? Number(d.value) : null,
     fngLabel: d ? d.value_classification : null,
+    fng24h: fngAgo(arr, 86400),  // Fear Index 24h ago
+    fng7d: fngAgo(arr, 7 * 86400), // Fear Index 7d ago
     updatedAt: new Date().toISOString(),
   };
 }

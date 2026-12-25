@@ -54,10 +54,28 @@ export const DASHBOARD_HTML = `<!doctype html>
   .comb-col + .comb-col { border-left:1px solid #e4e8f0; }
   .rate { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:13px; padding:4px 0; }
   .rate span { color:#5a6478; }
-  .rate b, .fng b { font-variant-numeric:tabular-nums; }
-  .fng { display:flex; align-items:center; gap:8px; font-size:13px; margin-top:10px; padding-top:10px; border-top:1px dashed #e4e8f0; }
-  .fng-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
-  .fng-g { display:flex; align-items:center; gap:12px; margin-top:10px; padding-top:10px; border-top:1px dashed #e4e8f0; font-size:15px; font-weight:600; color:#5a6478; }
+  .rate b { font-variant-numeric:tabular-nums; }
+  .mk-widgets { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:2px 0 10px; }
+  .mk-widget { background:#fff; border:1px solid #e8ecf4; border-radius:12px; padding:9px 10px; min-height:118px; min-width:0;
+               display:flex; flex-direction:column; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+  .mk-w-label { font-size:11px; color:#8b93a7; font-weight:600; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mk-w-val { display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; }
+  .mk-w-val b { font-size:16px; font-variant-numeric:tabular-nums; }
+  .mk-w-chg { font-size:11px; font-weight:600; white-space:nowrap; }
+  .mk-w-chg.up { color:#0e9f6e; } .mk-w-chg.down { color:#dc2626; }
+  .mk-w-chart { margin-top:auto; min-height:24px; }
+  .mk-w-fng { display:flex; align-items:center; justify-content:space-between; gap:6px; flex:1; }
+  .mk-fng-l { min-width:0; }
+  .mk-fng-l b { display:block; font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mk-fng-l span { display:block; font-size:10px; color:#8b93a7; margin-top:2px; white-space:nowrap; }
+  .mk-fng-ring { position:relative; width:40px; height:40px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .mk-fng-ring svg { position:absolute; inset:0; }
+  .mk-fng-ring b { position:relative; font-size:14px; font-weight:700; }
+  .mk-fng-hist { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; padding:4px 6px; border-radius:8px; background:#f8fafc; }
+  .mk-fng-hist div { display:flex; flex-direction:column; min-width:0; }
+  .mk-fng-hist b { font-size:12px; }
+  .mk-fng-hist span { font-size:10px; color:#8b93a7; white-space:nowrap; }
+  .mk-w-na { color:#8b93a7; font-size:12px; padding:10px 0; }
   @media (max-width:640px) {
     .comb-cols { grid-template-columns:1fr; }
     .comb-col { padding:12px 0; }
@@ -104,8 +122,9 @@ export const DASHBOARD_HTML = `<!doctype html>
   .abar-fill { background:#3b6ef5; height:100%; border-radius:3px; }
   .aval { width:74px; text-align:right; color:#1b2433; font-weight:600; }
   .apct { width:48px; text-align:right; color:#8b93a7; }
-  .del-asset { border:0; background:transparent; color:#c2c8d4; font-size:13px; line-height:1; cursor:pointer; padding:2px 4px; border-radius:6px; flex-shrink:0; }
-  .del-asset:hover { color:#dc2626; background:#fdecec; }
+  .del-asset { border:1px solid #e4e8f0; background:#fff; color:#98a2b3; font-size:11px; line-height:1; cursor:pointer;
+               padding:4px 7px; border-radius:7px; flex-shrink:0; font-family:inherit; }
+  .del-asset:hover { color:#dc2626; border-color:#f3b4b4; background:#fdecec; }
   .srcs { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
   .srcs.top { margin:2px 0 8px; justify-content:flex-end; }
   .src, .refresh { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7;
@@ -474,28 +493,70 @@ function fngColor(v) {
   if (v < 75) return "#84cc16";
   return "#0e9f6e";
 }
-// Круговой индикатор страха и жадности (как на Dropstab): кольцо 0–100,
-// сегмент по значению, цвет по шкале, число в центре. Без подписи статуса,
-// виджет увеличен на ~30% (84×84 вместо 64×64); графика под ним нет.
-function fngGauge(v) {
-  if (v == null) return '<div class="fng">F&G —</div>';
-  var R = 26, C = 2 * Math.PI * R, frac = Math.max(0, Math.min(100, v)) / 100;
+function fngLabelOf(v) {
+  if (v == null) return "—";
+  if (v < 25) return "Extreme Fear";
+  if (v < 45) return "Fear";
+  if (v < 55) return "Neutral";
+  if (v < 75) return "Greed";
+  return "Extreme Greed";
+}
+// «Update: 18h 23m» — сколько осталось до следующего обновления alternative.me
+// (данные Fear & Greed обновляются ежедневно в 00:00 UTC).
+function fngUpdateLabel() {
+  var now = new Date();
+  var ms = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime();
+  if (ms < 0) ms += 86400000;
+  var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return "Update: " + h + "h " + m + "m";
+}
+function fngRingHtml(v) {
+  var R = 17.5, C = 2 * Math.PI * R, frac = Math.max(0, Math.min(100, v)) / 100;
   var col = fngColor(v);
-  return '<div class="fng-g"><svg viewBox="0 0 64 64" width="84" height="84">' +
-    '<circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#eef1f6" stroke-width="7"/>' +
-    '<circle cx="32" cy="32" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" ' +
-    'stroke-dasharray="' + (frac * C).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 32 32)"/>' +
-    '<text x="32" y="38" text-anchor="middle" font-size="17" font-weight="700" fill="#1b2433">' + v + "</text>" +
-    '</svg><span>Fear &amp; Greed</span></div>';
+  return '<div class="mk-fng-ring"><svg viewBox="0 0 40 40" width="40" height="40">' +
+    '<circle cx="20" cy="20" r="' + R + '" fill="none" stroke="#e5e7eb" stroke-width="5"/>' +
+    '<circle cx="20" cy="20" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="5" stroke-linecap="round" ' +
+    'stroke-dasharray="' + (frac * C).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 20 20)"/>' +
+    '</svg><b style="color:' + col + '">' + v + "</b></div>";
+}
+function fngStat(x) {
+  if (x == null) return "—";
+  return '<span style="color:' + fngColor(x) + '">' + x + "</span>";
+}
+// Виджет Fear Index в стиле Dropstab: статус, таймер, кольцо с числом, 24h/7d ago
+function fngWidgetHtml(r) {
+  var v = r && r.fng != null ? Number(r.fng) : null;
+  var head = '<div class="mk-widget"><div class="mk-w-label">Fear Index</div>';
+  if (v == null) return head + '<div class="mk-w-na">No data</div></div>';
+  var col = fngColor(v);
+  var label = r.fngLabel || fngLabelOf(v);
+  return head +
+    '<div class="mk-w-fng"><div class="mk-fng-l">' +
+    '<b style="color:' + col + '">' + esc(label) + "</b>" +
+    "<span>" + fngUpdateLabel() + "</span></div>" +
+    fngRingHtml(v) + "</div>" +
+    '<div class="mk-fng-hist">' +
+    "<div><b>" + fngStat(r.fng24h) + "</b><span>24h ago</span></div>" +
+    "<div><b>" + fngStat(r.fng7d) + "</b><span>7d ago</span></div>" +
+    "</div></div>";
+}
+// Виджет Total M.Cap в стиле Dropstab: значение, изменение (дорисует mcapWidget), график
+function mcapWidgetHtml(r) {
+  var has = r && r.totalMcap != null;
+  return '<div class="mk-widget"><div class="mk-w-label">Total M.Cap</div>' +
+    '<div class="mk-w-val"><b>' + (has ? fmtMcap(r.totalMcap) : "—") + "</b>" +
+    '<span class="mk-w-chg" id="mcapChg"></span></div>' +
+    '<div class="mk-w-chart" id="mcapChart"></div></div>';
 }
 function ratesHtml(r) {
+  r = r || {};
   var rows = "", c = function (lbl, v, f) { return v ? '<div class="rate"><span>' + lbl + "</span><b>" + f(v) + "</b></div>" : ""; };
   rows += c("₿ Bitcoin", r.btcUsd, fmtUSD) + c("Ξ Ethereum", r.ethUsd, fmtUSD);
   rows += c("₮ USDT→₽", r.usdtRub, fmtRUB) + c("₮ USDC→₽", r.usdcRub, fmtRUB);
   rows += c("$ USD (CBR)", r.usdRub, fmtRUB) + c("€ EUR (CBR)", r.eurRub, fmtRUB) + c("£ GBP (CBR)", r.gbpRub, fmtRUB);
-  if (r && r.totalMcap) rows += '<div class="rate"><span>🌐 Total Mkt Cap</span><b>' + fmtMcap(r.totalMcap) + "</b></div>";
-  var fng = (r && r.fng != null) ? fngGauge(r.fng) : "";
-  return '<div class="comb-col"><h3 class="sec">Markets</h3>' + rows + fng + "</div>";
+  return '<div class="comb-col"><h3 class="sec">Markets</h3>' +
+    '<div class="mk-widgets">' + mcapWidgetHtml(r) + fngWidgetHtml(r) + "</div>" +
+    rows + "</div>";
 }
 // Общая капитализация в $T/$B
 function fmtMcap(v) {
@@ -581,6 +642,55 @@ function manualHtml() {
 // уже загружены; здесь же стартует поллинг startDash2().
 export const DASHBOARD_JS3 = `
 
+// --- Виджет Total M.Cap: график капитализации (7 дней) + изменение за 24ч ---
+function mcapSpark(pts) {
+  var W = 260, H = 66, P = 4;
+  var vals = pts.map(function (p) { return p.mcap; });
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  var span = max - min || 1;
+  var t0 = pts[0].t, t1 = pts[pts.length - 1].t, tspan = t1 - t0 || 1;
+  var x = function (i) { return P + (W - 2 * P) * (pts[i].t - t0) / tspan; };
+  var y = function (v) { return H - P - (H - 2 * P) * (v - min) / span; };
+  var line = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
+  var up = vals[vals.length - 1] >= vals[0];
+  var col = up ? "#0e9f6e" : "#dc2626";
+  var grad = up ? "#3ddc84" : "#ff7a9c";
+  var area = "M" + x(0).toFixed(1) + "," + (H - P) + " L" + line.join(" L") +
+    " L" + x(vals.length - 1).toFixed(1) + "," + (H - P) + " Z";
+  return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="56" preserveAspectRatio="none" style="display:block">' +
+    '<defs><linearGradient id="mcg" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="' + grad + '" stop-opacity=".28"/>' +
+    '<stop offset="1" stop-color="' + grad + '" stop-opacity="0"/></linearGradient></defs>' +
+    '<path d="' + area + '" fill="url(#mcg)"/>' +
+    '<polyline points="' + line.join(" ") + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>' +
+    "</svg>";
+}
+function mcapWidget() {
+  var el = document.getElementById("mcapChart");
+  if (!el) return;
+  fetch("/api/history?days=7")
+    .then(function (r) { return r.json(); })
+    .then(function (hist) {
+      var pts = (hist || []).filter(function (p) { return p && p.mcap != null; });
+      if (pts.length < 2) return;
+      var last = (typeof MARKETS !== "undefined" && MARKETS && MARKETS.totalMcap) || pts[pts.length - 1].mcap;
+      var target = pts[pts.length - 1].t - 86400000;
+      var old = pts[0];
+      for (var i = 0; i < pts.length; i++) {
+        if (Math.abs(pts[i].t - target) < Math.abs(old.t - target)) old = pts[i];
+      }
+      var chg = document.getElementById("mcapChg");
+      if (chg && old.mcap) {
+        var pct = (last - old.mcap) / old.mcap * 100;
+        var up = pct >= 0;
+        chg.className = "mk-w-chg " + (up ? "up" : "down");
+        chg.textContent = (up ? "+" : "−") + Math.abs(pct).toFixed(2) + "%";
+      }
+      el.innerHTML = mcapSpark(pts);
+    })
+    .catch(function () {});
+}
+
 // --- Full Portfolio: общий обзор (стоимость, изменение, график за 30 дней, свои/заёмные) ---
 function fpSpark(hist) {
   var W = 520, H = 170, P = 10;
@@ -660,7 +770,7 @@ function startDash2() {
   var n = 0, fpDone = false, manDone = false;
   var iv = setInterval(function () {
     n++;
-    if (!fpDone && document.getElementById("fullCol")) { fpHtml(); fpDone = true; }
+    if (!fpDone && document.getElementById("fullCol")) { fpHtml(); mcapWidget(); fpDone = true; }
     if (!manDone && document.querySelector("#cards .card")) { manualHtml(); manDone = true; }
     if ((fpDone && manDone) || n > 30) clearInterval(iv);
   }, 300);
