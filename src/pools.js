@@ -159,7 +159,11 @@ export function renderPoolsPage(data, subdomain) {
   .wrap { max-width:1200px; margin:0 auto; }
   h1 { font-size:22px; margin:0 0 4px; }
   .sub { color:#66718a; font-size:13px; margin-bottom:16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .back { color:#3b6ef5; text-decoration:none; font-size:13px; }
+  .nav-btn { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7; padding:6px 12px;
+             border-radius:8px; background:#fff; font-family:inherit; }
+  .nav-btn:hover { background:#f4f7ff; }
+  .nav-btn.active { background:#3b6ef5; color:#fff; border-color:#3b6ef5; font-weight:600; }
+  .nav-btn.active:hover { background:#3b6ef5; }
   .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
   .tabs { display:flex; gap:8px; flex-wrap:wrap; }
   .tab { border:1px solid #dbe3f7; background:#fff; color:#3b6ef5; padding:8px 14px; border-radius:9px;
@@ -204,7 +208,7 @@ export function renderPoolsPage(data, subdomain) {
 </style></head><body>
 <div class="wrap">
   <h1>🔥 Hot Pools</h1>
-  <div class="sub"><a class="back" href="/">← Dashboard</a> · updated <span id="upd"></span> · data: DefiLlama Yields</div>
+  <div class="sub"><a class="nav-btn" href="/">Portfolio</a><a class="nav-btn active" href="/pools">Pools</a> · updated <span id="upd"></span> · data: DefiLlama Yields</div>
   <div class="toolbar">
     <div class="tabs">
       <button class="tab active" data-tab="blueChip">Best Blue-chip Pools</button>

@@ -131,6 +131,11 @@ export const DASHBOARD_HTML = `<!doctype html>
   .src, .refresh { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7;
                    padding:6px 12px; border-radius:8px; background:#fff; cursor:pointer; font-family:inherit; }
   .src:hover, .refresh:hover { background:#f4f7ff; }
+  .nav-btn { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7; padding:6px 12px;
+             border-radius:8px; background:#fff; font-family:inherit; }
+  .nav-btn:hover { background:#f4f7ff; }
+  .nav-btn.active { background:#3b6ef5; color:#fff; border-color:#3b6ef5; font-weight:600; }
+  .nav-btn.active:hover { background:#3b6ef5; }
   .lp-tok { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:12px; }
   .lp-sym { width:70px; font-weight:600; flex-shrink:0; }
   .loading { color:#8b93a7; padding:40px; text-align:center; }
@@ -151,7 +156,8 @@ export const DASHBOARD_HTML = `<!doctype html>
   <h1>📊 Invest Portfolio</h1>
   <div class="sub"><span id="sub"></span> · updated <span id="upd">…</span> ·
     <button id="refresh" class="refresh">⟳ Refresh now</button>
-    <a class="refresh" href="/pools">🔥 Hot Pools</a></div>
+    <a class="nav-btn active" href="/">Portfolio</a>
+    <a class="nav-btn" href="/pools">Pools</a></div>
   <div id="warn" class="warn" style="display:none"></div>
   <div class="cards" id="cards"><div class="spinner"></div><div class="loading-txt">Loading portfolios…</div></div>
 </div>
