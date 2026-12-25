@@ -31,6 +31,10 @@ _Обновлено: 2026-12-19._
   TTL 20 мин; в Markets — виджеты в стиле Dropstab: Total M.Cap (значение, 24h change,
   график 7д) и Fear Index (статус, таймер, кольцо, `fng24h`/`fng7d`). MOEX полностью
   убран из проекта (AKMMA и MOEX-курсы удалены 2026-12-25).
+- **История стоимости**: `saveHistoryPoint` пишет точку только если все кошельки `ok` и total>0,
+  пропускает скачки >35% за <2ч (защита от частичных сбоев); `/api/history` фильтрует нулевые
+  точки. Старая история в KV очищена от 1687 битых точек (нули 3–19.12 и провалы частичных
+  сбоев 20–21.11 / 29.11 / 11.12).
 - **Лендинг-заглушка**: https://lp.leonidengel.workers.dev (`lp/src/index.js`) — не развивается.
 - **CI/CD**: `deploy-worker.yml` (push→deploy), `sync-portfolio.yml`, `sync-pools.yml`;
   секреты GitHub: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ZERION_API_KEY`.

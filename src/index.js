@@ -175,11 +175,12 @@ export async function refreshAll(env) {
 // крон добавляет одну точку {t, total} в KV history — для графика в верхнем блоке.
 async function saveHistoryPoint(env, wallets) {
   try {
+    // Пишем точку только когда ВСЕ кошельки получены успешно: частичный сбой
+    // (один кошелёк ERR/пустой) давал бы ложный провал на графике.
+    if (!wallets.length || wallets.some((w) => !w.ok || !w.portfolio)) return;
     let total = 0;
-    for (const w of wallets) {
-      if (!w.ok || !w.portfolio) continue;
-      total += w.portfolio.totalUsd || w.portfolio.total || 0;
-    }
+    for (const w of wallets) total += w.portfolio.totalUsd || w.portfolio.total || 0;
+    if (!(total > 0)) return; // нулевые точки не пишем
     // mcap (общая капитализация крипторынка) — берём из свежего кэша rates,
     // чтобы не дёргать CoinGecko лишним запросом
     let mcap = null;
@@ -190,7 +191,14 @@ async function saveHistoryPoint(env, wallets) {
     const raw = await env.DATA.get(KV_HISTORY);
     let hist = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(hist)) hist = [];
-    hist.push({ t: Date.now(), total: Math.round(total * 100) / 100, mcap });
+    // Подчищаем старые битые точки, если они были
+    hist = hist.filter((p) => p && Number.isFinite(p.total) && p.total > 0);
+    const prev = hist.length ? hist[hist.length - 1] : null;
+    const now = Date.now();
+    // Защита от выбросов: скачок >35% меньше чем за 2ч — почти наверняка
+    // сбой одного источника (а не реальное движение), точку пропускаем.
+    if (prev && now - prev.t < 2 * 60 * 60 * 1000 && Math.abs(total - prev.total) / prev.total > 0.35) return;
+    hist.push({ t: now, total: Math.round(total * 100) / 100, mcap });
     if (hist.length > HISTORY_CAP) hist = hist.slice(-HISTORY_CAP);
     await env.DATA.put(KV_HISTORY, JSON.stringify(hist));
   } catch (e) {
@@ -442,7 +450,9 @@ export default {
       if (url.pathname === "/api/history") {
         const raw = await env.DATA.get(KV_HISTORY);
         if (!raw) return json([]);
-        const hist = JSON.parse(raw);
+        const histAll = JSON.parse(raw);
+        // Страховка от старых битых точек: нулевые/невалидные total не отдаём
+        const hist = (Array.isArray(histAll) ? histAll : []).filter((p) => p && Number.isFinite(p.total) && p.total > 0);
         const days = Number(url.searchParams.get("days") || 7);
         const perDay = 96; // 15-минутные точки
         let out = hist.slice(-Math.min(hist.length, days * perDay));
