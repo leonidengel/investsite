@@ -54,7 +54,7 @@ node scripts/sync-pools.mjs
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
 | Full Portfolio (3-я колонка верхнего блока: обзор + годовой график) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=365`, `/api/data`) |
 | Инфографика Own/Borrowed (под донатом в центре) | `src/dashboard.js` → `DASHBOARD_JS2` → `fundsStructHtml()` |
-| Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()`; API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
+| Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()` + `.man-chk` (PATCH); API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
 | Порог TVL пулов | `src/pools.js` → `const MIN_TVL` (сейчас 40 000) |
 | Сколько пулов в категории | `src/pools.js` → `const TOP_N` (сейчас 50) |
@@ -88,7 +88,7 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-25): HTML 11391, dash.js 17828, dash2.js 9426, dash3.js 9366 — всё ок.
+Текущие (2026-12-25): HTML 11528, dash.js 18158, dash2.js 10136, dash3.js 9366 — всё ок.
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
@@ -311,7 +311,8 @@ gh workflow run sync-pools.yml
 - Удаление: кнопка **✕** в строке актива.
 - API: `POST /api/manual` с `{name, value}` (₽; старый `{symbol,name,units,priceRub}` тоже принимается);
   `DELETE /api/manual?id=<id>`.
-- Хранится в KV `manual` как `[{id, name, value}]`; учитывается в `rfWalletSnapshot()`.
+- Хранится в KV `manual` как `[{id, name, value, enabled}]`; учитывается в `rfWalletSnapshot()`.
+- Галочка в строке актива (`enabled`): снятая — актив остаётся в списке (`excluded: true`), но не входит в итог/донат; `PATCH /api/manual` `{id, enabled}`.
 - `updateSnapshotRF()` в `/api/manual` сразу пересобирает wallet-c в `snapshot` (не ждём GH-синк).
 
 ### Изменить список токенов для пулов
