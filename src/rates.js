@@ -141,12 +141,21 @@ export async function fetchRates() {
 }
 
 // Курс USDT→₽ с BestChange (направление USDT BEP20 → Сбербанк RUB): берём
-// «Средневзвешенный курс обмена» со страницы (кодировка windows-1251).
-// Страница ~690 КБ — тянем только из GH-синка, воркеру такое не по CPU.
+// ЛУЧШИЙ курс из таблицы обменников (максимум в колонке «RUB Сбербанк»).
+// Фолбэк — «Средневзвешенный курс обмена», если таблица не распарсилась.
+// Страница ~690 КБ (windows-1251) — тянем только из GH-синка, не воркером.
 export function parseBestChangeHtml(html) {
-  const m = String(html || "").match(/Средневзвешенный курс обмена[^0-9]{0,160}([0-9]+[.,][0-9]+)/);
-  if (!m) return null;
-  const v = parseFloat(m[1].replace(",", "."));
+  const s = String(html || "");
+  const re = /<td[^>]*class="[^"]*\bbi\b[^"]*"[^>]*>\s*([0-9]+[.,][0-9]+)\s*<small[^>]*>RUB Сбербанк/gi;
+  let m, best = null;
+  while ((m = re.exec(s))) {
+    const v = parseFloat(m[1].replace(",", "."));
+    if (Number.isFinite(v) && v > 0 && (best == null || v > best)) best = v;
+  }
+  if (best != null) return best;
+  const w = s.match(/Средневзвешенный курс обмена[^0-9]{0,160}([0-9]+[.,][0-9]+)/);
+  if (!w) return null;
+  const v = parseFloat(w[1].replace(",", "."));
   return Number.isFinite(v) && v > 0 ? v : null;
 }
 export async function fetchBestChangeUsdt() {

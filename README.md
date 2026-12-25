@@ -62,8 +62,8 @@
 
 - Верхний блок: **Markets** (виджеты Total M.Cap, Fear Index, BTC, ETH, USDT→₽; курсы ЦБ USD/EUR/GBP) |
   **All wallets** (полоса состава) | **Full Portfolio** (годовой график).
-- Источники: CoinGecko (BTC/ETH/USDT, mcap, недельные графики), **BestChange** (USDT→₽ — средневзвешенный
-  курс USDT BEP20→Сбербанк, фолбэк — CoinGecko tether/rub), Coinbase (fallback BTC/ETH),
+- Источники: CoinGecko (BTC/ETH/USDT, mcap, недельные графики), **BestChange** (USDT→₽ — лучший курс
+  из таблицы USDT BEP20→Сбербанк, фолбэк — средневзвешенный/CoinGecko), Coinbase (fallback BTC/ETH),
   cbr-xml-daily.ru (курсы ЦБ), alternative.me (F&G), CoinLore (fallback mcap).
   Кэш — KV `rates`/`coinCharts` (TTL 20 мин / 55 мин), обновляет GH-синк.
 - **Нетто-состав:** DeFi показывается за вычетом долга; «All wallets» = сумма сегментов полосы;
