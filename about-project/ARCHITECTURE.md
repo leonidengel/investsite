@@ -117,10 +117,10 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~11.4 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~11.9 KB | разметка + CSS |
 | `/dash.js` | ~18.0 KB | основная логика рендера |
 | `/dash2.js` | ~9.8 KB | курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USD(CBR)/USDT, полоса состава портфеля, ручные активы |
-| `/dash3.js` | ~9.4 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
+| `/dash3.js` | ~9.6 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной

@@ -50,6 +50,8 @@ export const DASHBOARD_HTML = `<!doctype html>
   .top-row { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; }
   .top-card { min-width:0; }
   .top-card > h3.sec:first-child { margin-top:0; }
+  .top-card:first-child { display:flex; flex-direction:column; }
+  #fullCol { display:flex; flex-direction:column; flex:1; min-height:0; }
   #fullCol > h3.sec:first-child { margin-top:0; }
   .aw-bottom { margin-top:10px; padding-top:12px; border-top:1px dashed #e4e8f0; }
   .aw-bottom .pb-wrap { border-top:0; padding-top:0; margin-top:10px; }
@@ -146,7 +148,12 @@ export const DASHBOARD_HTML = `<!doctype html>
   .lp-sym { width:70px; font-weight:600; flex-shrink:0; }
   .loading { color:#8b93a7; padding:40px; text-align:center; }
   .err-msg { color:#dc2626; }
-  .fp-sub { color:#8b93a7; font-size:12px; margin:-4px 0 2px; }
+  .fp-head { display:flex; align-items:baseline; justify-content:space-between; gap:6px 12px; flex-wrap:wrap; margin:0 0 6px; }
+  .fp-head .total-row { margin:0; }
+  .fp-sub { color:#8b93a7; font-size:12px; margin:0; }
+  .fp-head .fp-sub { text-align:right; flex:1; min-width:150px; }
+  .fp-chart { flex:1; min-height:64px; display:flex; margin-bottom:2px; }
+  .fp-chart svg { width:100%; height:100%; display:block; }
   .fp-empty { color:#8b93a7; font-size:13px; padding:18px 0; }
 </style></head><body>
 <div class="wrap">
@@ -796,7 +803,7 @@ function mcapWidget() {
 
 // --- Full Portfolio: общий обзор (стоимость, изменение, график за 30 дней, свои/заёмные) ---
 function fpSpark(hist) {
-  var W = 520, H = 170, P = 10;
+  var W = 520, H = 100, P = 8;
   var vals = hist.map(function (p) { return p.total; });
   var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
   var span = max - min || 1;
@@ -808,15 +815,15 @@ function fpSpark(hist) {
   var grad = up ? "#3ddc84" : "#ff7a9c";
   var base = "M" + x(0).toFixed(1) + "," + (H - P) + " L" + pts.join(" L") +
     " L" + x(vals.length - 1).toFixed(1) + "," + (H - P) + " Z";
-  return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" style="display:block;margin-top:8px">' +
+  return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="100%" preserveAspectRatio="none" style="display:block">' +
     '<defs><linearGradient id="fpg" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0" stop-color="' + grad + '" stop-opacity=".32"/>' +
     '<stop offset="1" stop-color="' + grad + '" stop-opacity="0"/></linearGradient></defs>' +
     '<line x1="' + P + '" y1="' + y(max).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(max).toFixed(1) + '" stroke="#eef1f6" stroke-dasharray="3 4"/>' +
     '<line x1="' + P + '" y1="' + y(min).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(min).toFixed(1) + '" stroke="#eef1f6" stroke-dasharray="3 4"/>' +
     '<path d="' + base + '" fill="url(#fpg)"/>' +
-    '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
-    '<circle cx="' + x(vals.length - 1).toFixed(1) + '" cy="' + y(vals[vals.length - 1]).toFixed(1) + '" r="4" fill="' + col + '"/>' +
+    '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+    '<circle cx="' + x(vals.length - 1).toFixed(1) + '" cy="' + y(vals[vals.length - 1]).toFixed(1) + '" r="3" fill="' + col + '"/>' +
     "</svg>";
 }
 function fpHtml() {
@@ -839,11 +846,11 @@ function fpHtml() {
       var up = diff >= 0;
       var spanDays = Math.max(1, Math.round((hist[hist.length - 1].t - hist[0].t) / 86400000));
       var spanLbl = spanDays >= 330 ? "1 year" : spanDays + " day" + (spanDays === 1 ? "" : "s");
-      html += '<div class="total-row"><span class="total">' + fmtUSD(shown) + "</span> " +
+      html += '<div class="fp-head"><div class="total-row"><span class="total">' + fmtUSD(shown) + "</span> " +
         '<span class="chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") + Math.abs(pct).toFixed(2) + "%</span></div>" +
         '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanLbl +
-        " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div>" +
-        fpSpark(hist);
+        " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div></div>" +
+        '<div class="fp-chart">' + fpSpark(hist) + "</div>";
     }
     box.innerHTML = html;
   }).catch(function () {});
