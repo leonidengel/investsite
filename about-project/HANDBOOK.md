@@ -52,15 +52,14 @@ node scripts/sync-pools.mjs
 | Задача | Файл + где именно |
 |---|---|
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
-| Изменить РФ-паи/акции | `src/config.js` → `RF_WALLET.holdings`, `RF_WATCHLIST` |
-| UI РФ-инструментов (watchlist) | `src/dashboard.js` → `DASHBOARD_JS3` → `rfHtml()` (данные `/api/rf`) |
-| Full Portfolio (обзор + график + Own/Borrowed) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=30`, `/api/data`) |
+| Изменить Other assets (AKMMA) | `src/config.js` → `RF_WALLET.holdings` |
+| Full Portfolio (3-я колонка верхнего блока: обзор + график + Own/Borrowed) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=30`, `/api/data`) |
 | Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()`; API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
 | Порог TVL пулов | `src/pools.js` → `const MIN_TVL` (сейчас 40 000) |
 | Сколько пулов в категории | `src/pools.js` → `const TOP_N` (сейчас 50) |
 | Окна APY (7/30/... дней) | `src/pools.js` → `POOL_PERIODS` |
-| Частота крона воркера | `wrangler.toml` → `crons` (сейчас `*/15`: dispatchWorkflow + ensurePools + ensureRF) |
+| Частота крона воркера | `wrangler.toml` → `crons` (сейчас `*/15`: dispatchWorkflow + ensurePools) |
 | Новый API-endpoint | `src/index.js` → блок `if (url.pathname === "/api/...")` |
 | Внешний вид дашборда | `src/dashboard.js` (HTML/CSS в `DASHBOARD_HTML`, JS в `DASHBOARD_JS` / `DASHBOARD_JS2`) |
 | Источники курсов | `src/rates.js` → `fetchPx()` / `fetchCbr()` / `fetchMcap()` |
@@ -89,13 +88,11 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-19): HTML 10778, dash.js 17825 (запас 1055 — **осторожно!**),
-dash2.js 8506, dash3.js 8573 — всё ок.
+Текущие (2026-12-25): HTML 9422, dash.js 17653, dash2.js 6309, dash3.js 5157 — всё ок.
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
-JS2 — курсы/donut/historia/ручные активы; JS3 — нижний блок (RF-таблица + Full Portfolio
-+ старт поллинга `startDash2()`).
+JS2 — курсы/F&G/donut/ручные активы; JS3 — Full Portfolio (3-я колонка верхнего блока) + старт поллинга `startDash2()`.
 
 ### 3.2. Шаблонные литералы: экранирование бэкслешей
 
@@ -146,7 +143,7 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
 - Портфель/курсы/историю синкает **GitHub Actions** (`scripts/sync-portfolio.mjs`),
   запуск — `workflow_dispatch` из крона воркера (`GITHUB_DISPATCH_TOKEN`).
 - Воркер к Zerion **не ходит** (и не должен — иначе 429 и испорченный снапшот).
-- MOEX (только `src/rf.js`, РФ-инструменты + AKMMA в Other assets) — **всегда по HTTP**
+- MOEX (только `src/rf.js`, AKMMA в Other assets) — **всегда по HTTP**
   (`http://iss.moex.com/iss`). MOEX-курсы (USD/RUB) из `rates.js` убраны (не нужны).
 - Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), CBR, F&G.
 
@@ -189,7 +186,7 @@ npx wrangler deploy
 ### 3.11. `/api/refresh` не синкает портфель
 
 Кнопка Refresh возвращает текущий snapshot из KV (свежесть — до 15 мин, её
-даёт GH-синк) + делает `ensureRF` и `dispatchWorkflow("sync-portfolio.yml")` в фоне
+даёт GH-синк) + делает `dispatchWorkflow("sync-portfolio.yml")` в фоне
 (секрет Worker'а `GITHUB_DISPATCH_TOKEN` задан). **Не возвращай вызов `refreshAll`
 в `/api/refresh`** — из воркера Zerion отдаст 429 и затрёт снапшот ошибками.
 

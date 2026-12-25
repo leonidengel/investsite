@@ -13,7 +13,7 @@ _Обновлено: 2026-12-19._
     браузер тянет `/api/data`, `/api/rates`, `/api/history` из KV.
   - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
     (KV `manual`, `/api/manual`; `updateSnapshotRF` сразу обновляет снапшот).
-- **Full Portfolio** (нижний блок в паре с Russian Instruments): стоимость портфеля, изменение и
+- **Full Portfolio** (3-я колонка верхнего блока «All wallets», вместо старого Portfolio history): стоимость портфеля, изменение и
   график за 30 дней (`/api/history` прореживается до ≤200 точек) + инфографика Own funds / Borrowed
   (свои vs заёмные средства, % и суммы); история теперь пишет `mcap`
   (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`).
@@ -22,8 +22,7 @@ _Обновлено: 2026-12-19._
   С IP GitHub Actions всё работает. Скрипт пишет `snapshot`, `rates`, `history`, `rf` в KV через REST API.
   Воркер к Zerion больше не ходит. Крон воркера (`*/15`) дёргает `sync-portfolio.yml`
   и `sync-pools.yml` (если кэш пулов старше ~55 мин) через `workflow_dispatch`
-  (`GITHUB_DISPATCH_TOKEN`), плюс `ensureRF` (MOEX по HTTP) — потому что GitHub `schedule`
-  сильно задерживается.
+  (`GITHUB_DISPATCH_TOKEN`) — потому что GitHub `schedule` сильно задерживается.
 - **Горячие пулы**: https://portfolio.leonidengel.workers.dev/pools
   - LP-пары из watchlist (`src/config.js` → POOL_*_TOKENS), топ-50 в категориях
     best blue-chip / stable / fix, APY-окна 24ч/7–180 дней (DefiLlama chart).
@@ -31,11 +30,6 @@ _Обновлено: 2026-12-19._
 - **Курсы и рынок**: CoinGecko (+ fallback Coinbase, CBR, CoinLore, alternative.me);
   TTL 20 мин; `totalMcap` + круговой Fear & Greed в блоке Markets. MOEX-курсы (USD/RUB)
   убраны из `rates.js` (не нужны, лишние запросы).
-- **РФ-инструменты (бэкенд + UI)**: `/api/rf` (8 бумаг: SBER, GAZP, LKOH, YDEX, ROSN, ОФЗ 26207,
-  2xEQT, 2xOFZ); MOEX по HTTP; кэш KV `rf`. UI — блок «Russian Instruments» на дашборде
-  (таблица по группам Stocks/Bonds/Funds: цена, 1D, капа / YTM+купон+погашение / 1M+1Y;
-  рендер в `DASHBOARD_JS3` → `rfHtml()`; блок в нижней сетке рядом с Full Portfolio).
-  Для облигаций добавлен `changePct` (`LASTCHANGEPRCNT`).
 - **Лендинг-заглушка**: https://lp.leonidengel.workers.dev (`lp/src/index.js`) — не развивается.
 - **CI/CD**: `deploy-worker.yml` (push→deploy), `sync-portfolio.yml`, `sync-pools.yml`;
   секреты GitHub: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ZERION_API_KEY`.

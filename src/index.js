@@ -1,5 +1,5 @@
 import { WALLETS, STABLECOIN_SYMBOLS, RF_WALLET } from "./config.js";
-import { refreshRF, getRF, rfWalletSnapshot } from "./rf.js";
+import { rfWalletSnapshot } from "./rf.js";
 import { getRates } from "./rates.js";
 import { DASHBOARD_HTML, DASHBOARD_JS, DASHBOARD_JS2, DASHBOARD_JS3 } from "./dashboard.js";
 
@@ -301,19 +301,6 @@ async function ensurePools(env) {
   await dispatchWorkflow(env, "sync-pools.yml");
 }
 
-// Фоновое обновление РФ (из waitUntil, чтобы не тормозить ответ)
-const RF_TTL = 60 * 60 * 1000;
-
-export async function ensureRF(env) {
-  try {
-    const snap = await getRF(env);
-    const age = Date.now() - new Date(snap.updatedAt).getTime();
-    if (age > RF_TTL || !Array.isArray(snap.items)) await refreshRF(env);
-  } catch (e) {
-    console.log("ensureRF:", e.message);
-  }
-}
-
 // ---------- Страница «Горячие пулы» ----------
 // Саму страницу рендерит скрипт scripts/sync-pools.mjs (тяжёлый парсинг дампа
 // DefiLlama не помещается в 10мс CPU бесплатного тарифа) и кладёт готовый HTML
@@ -345,14 +332,12 @@ function poolsFallback() {
 // ---------- Обработчики ----------
 export default {
   async scheduled(_event, env, ctx) {
-    // Портфель и курсы по-прежнему считает внешний синк (scripts/sync-portfolio.mjs,
-    // GitHub Actions) — с IP Cloudflare Zerion отвечает 429. Крон воркера (каждые
-    // 15 мин) только дёргает его workflow_dispatch'ем (GitHub schedule задерживается),
-    // пулы — если кэш устарел, и обновляет РФ-watchlist (MOEX по HTTP).
+    // Портфель и курсы считает внешний синк (scripts/sync-portfolio.mjs, GitHub Actions) —
+    // с IP Cloudflare Zerion отвечает 429. Крон воркера (каждые 15 мин) только дёргает
+    // его workflow_dispatch'ем (GitHub schedule задерживается) и пулы, если кэш устарел.
     const bg = ctx && ctx.waitUntil ? ctx.waitUntil.bind(ctx) : (p) => p;
     bg(dispatchWorkflow(env, "sync-portfolio.yml"));
     bg(ensurePools(env));
-    await ensureRF(env);
   },
 
   async fetch(request, env, ctx) {
@@ -363,7 +348,6 @@ export default {
         // Портфель синкает CI, воркер наружу к Zerion не ходит.
         // Если задан GH-токен — просим GitHub Actions синкнуть прямо сейчас (опционально),
         // иначе просто отдаём текущий снапшот (свежесть — до 15 мин, крон синка).
-        ctx.waitUntil(ensureRF(env));
         ctx.waitUntil(dispatchWorkflow(env, "sync-portfolio.yml"));
         return json(await getSnapshot(env));
       }
@@ -476,15 +460,6 @@ export default {
         }
         return json(out);
       }
-      if (url.pathname === "/api/rf") {
-        const rf = await getRF(env);
-        const cls = url.searchParams.get("class");
-        const out = {
-          updatedAt: rf.updatedAt,
-          items: cls ? rf.items.filter((i) => i.klass === cls) : rf.items,
-        };
-        return json(out);
-      }
       if (url.pathname === "/pools") {
         const raw = await env.DATA.get(KV_POOLS_HTML);
         if (!raw) return new Response(poolsFallback(), {
@@ -506,7 +481,7 @@ export default {
         });
       }
       if (url.pathname === "/dash3.js") {
-        // Нижний блок: Russian Instruments + Full Portfolio
+        // Full Portfolio в 3-й колонке верхнего блока
         return new Response(DASHBOARD_JS3, {
           headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache" },
         });

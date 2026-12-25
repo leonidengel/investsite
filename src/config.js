@@ -30,18 +30,6 @@ export const RF_WALLET = {
   holdings: [{ secid: "AKMMA", klass: "pifs", name: "АКММ · Альфа Денежный рынок", units: 20 }],
 };
 
-// РФ-инструменты: watchlist (бэкенд /api/rf). Классы: stocks (TQBR), bonds (TQOB), pifs (INAV).
-export const RF_WATCHLIST = [
-  { secid: "SBER", name: "Сбербанк", klass: "stocks" },
-  { secid: "GAZP", name: "Газпром", klass: "stocks" },
-  { secid: "LKOH", name: "Лукойл", klass: "stocks" },
-  { secid: "YDEX", name: "Яндекс", klass: "stocks" },
-  { secid: "ROSN", name: "Роснефть", klass: "stocks" },
-  { secid: "SU26207RMFS9", name: "ОФЗ 26207", klass: "bonds" },
-  { secid: "2xEQT", name: "iNAV 2xEQT", klass: "pifs" },
-  { secid: "2xOFZ", name: "iNAV 2xOFZ", klass: "pifs" },
-];
-
 // Горячие пулы: watchlist токенов. Пулы берём только из пар этих токенов
 // (не весь дамп DefiLlama) — так и данные меньше, и качество выше.
 // Blue-chip-токены (активы)

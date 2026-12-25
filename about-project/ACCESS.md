@@ -137,7 +137,7 @@ credentials/
 | Coinpaprika | `api.coinpaprika.com/v1/global` | fallback total mcap | ❌ 402 payment_required |
 | CoinLore | `api.coinlore.net/api/global/` | fallback total mcap | ✅ 200 |
 | Coinbase | `api.coinbase.com/v2/prices/...` | fallback BTC/ETH | ✅ 200 |
-| MOEX ISS | `http://iss.moex.com/iss/...` (**HTTP!**) | РФ-бумаги (RF-инструменты, AKMMA в Other assets) | ✅ 200 (HTTPS ❌ 526) |
+| MOEX ISS | `http://iss.moex.com/iss/...` (**HTTP!**) | AKMMA в Other assets (цена пая INAV) | ✅ 200 (HTTPS ❌ 526) |
 | cbr-xml-daily.ru | `www.cbr-xml-daily.ru/daily_json.js` | курсы ЦБ РФ (USD/EUR/GBP) | ✅ 200 |
 | alternative.me | `api.alternative.me/fng/` | Fear & Greed | ✅ 200 |
 | DefiLlama | `yields.llama.fi/...` | пулы + chart APY | только GH Actions |

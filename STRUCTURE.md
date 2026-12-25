@@ -23,19 +23,18 @@ portfolio/
 │   └── ACCESS.md                ← доступы, секреты, безопасность
 │
 ├── wrangler.toml                ← конфиг worker «portfolio»: main=src/index.js,
-│                                    cron */15 (только ensureRF), KV DATA
+│                                    cron */15 (dispatch GH-синков), KV DATA
 ├── src/
-│   ├── index.js                 ← Worker: роуты (/ , /pools, /api/*), refreshAll, ensureRF,
+│   ├── index.js                 ← Worker: роуты (/ , /pools, /api/*), refreshAll,
 │   │                              dispatchWorkflow/ensurePools (крон дёргает GH-синки),
 │   │                              getSnapshot; к Zerion/CoinGecko НЕ ходит
 │   ├── dashboard.js             ← HTML-оболочка + /dash.js + /dash2.js + /dash3.js (клиентский рендер)
-│   ├── config.js                ← WALLETS (Rabby/Tangem) + RF_WALLET «Other assets», RF_WATCHLIST,
+│   ├── config.js                ← WALLETS (Rabby/Tangem) + RF_WALLET «Other assets»,
 │   │                              POOL_BLUE/STABLE_TOKENS, сети, палитра
 │   ├── pools.js                 ← логика пулов для sync-pools: классификация, средние APY, рендер
 │   ├── rates.js                 ← курсы (CoinGecko/Coinbase/CBR/F&G) + mcap
 │   │                              (CoinGecko/Coinpaprika/CoinLore), TTL 20 мин
-│   └── rf.js                    ← РФ-инструменты: MOEX ISS по HTTP, per-security,
-│                                  rfWalletSnapshot() — кошелёк Other assets (₽): AKMMA + manual
+│   └── rf.js                    ← rfWalletSnapshot() — кошелёк Other assets (₽): AKMMA (MOEX HTTP) + manual
 │
 ├── scripts/
 │   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк (GH Actions */15): Zerion + РФ-кошелёк +
@@ -68,7 +67,6 @@ portfolio/
   - портфель/историю/курсы считает внешний скрипт `sync-portfolio.mjs` (GH Actions),
     т.к. с IP Cloudflare Zerion и CoinGecko отдают 429; worker только читает KV;
   - история портфеля — точка в KV каждые ~15 мин (пишет sync-portfolio);
-  - РФ-watchlist — маленький, воркер обновляет сам (`ensureRF`, MOEX по HTTP).
 - **MOEX — только по HTTP** (`http://iss.moex.com/iss`): HTTPS-сертификат
   «Russian Trusted Sub CA» не доверяется Cloudflare (526).
 - **Кэш/служебное** (`.wrangler/`, `.sync-out/`, `.DS_Store`, `.shots-*`) — в `.gitignore`.

@@ -14,7 +14,6 @@
 |---|---|---|
 | Дашборд портфеля | https://portfolio.leonidengel.workers.dev | общий donut по 3 кошелькам, активы, курсы, F&G, история, кнопки DeBank/Krystal |
 | Горячие пулы | https://portfolio.leonidengel.workers.dev/pools | топ-50 в категориях Blue-chip / Stable / Fix, APY за окна 24ч/7–180 дней |
-| РФ-инструменты | дашборд + `/api/rf` | блок «Russian Instruments»: 8 бумаг MOEX (акции/ОФЗ/паи), JSON в `/api/rf` |
 | Лендинг (заглушка) | https://lp.leonidengel.workers.dev | заглушка (не развивается) |
 
 ---
@@ -31,17 +30,17 @@
     классификация пулов → средние APY → HTML/JSON в KV.
 - **Крон Worker'а** (`*/15`): дёргает `sync-portfolio.yml` (`workflow_dispatch` по секрету
   `GITHUB_DISPATCH_TOKEN`, т.к. GitHub `schedule` сильно задерживается), `sync-pools.yml`
-  (если кэш пулов старше ~55 мин) и обновляет РФ-watchlist (`ensureRF`) через MOEX.
+  (если кэш пулов старше ~55 мин).
 - **Почему Zerion/CoinGecko не в воркере:** с egress-IP Cloudflare Zerion отдаёт
   `429 Too many free organizations` (лимит `freeorgip`), CoinGecko — `429 Rate Limit`.
   С IP GitHub Actions они работают (200). MOEX — только по HTTP (HTTPS-сертификат
   «Russian Trusted Sub CA» Cloudflare не доверяет → 526).
 - **Кнопка Refresh (`/api/refresh`)** возвращает текущий snapshot из KV (свежесть ≤15 мин);
   Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
-- **Нижний блок дашборда:** две колонки — `Russian Instruments` (watchlist MOEX, `/api/rf`) и
-  `Full Portfolio` (стоимость портфеля, изменение и график за 30 дней из `/api/history`;
-  история прореживается до ≤200 точек на ответ; под графиком — инфографика Own funds / Borrowed —
-  процент своих и заёмных средств).
+- **Верхний блок «All wallets»:** три колонки — `Markets` | `All wallets + donut` | `Full Portfolio`.
+  Full Portfolio: стоимость портфеля, изменение и график за 30 дней из `/api/history` (история
+  прореживается до ≤200 точек на ответ), под графиком — инфографика Own funds / Borrowed
+  (процент своих и заёмных средств).
 
 ---
 
@@ -58,7 +57,7 @@
 ## Курсы, F&G, история
 
 - Верхний блок: **Markets** (BTC, ETH, USDT→₽, USDC→₽, ЦБ USD/EUR/GBP, Total Mkt Cap, F&G) |
-  **All wallets + donut** | **Portfolio history** (1–7 дней).
+  **All wallets + donut** | **Full Portfolio** (30-дневный график + Own/Borrowed).
 - Источники: CoinGecko (BTC/ETH/USDT/USDC, mcap), Coinbase (fallback BTC/ETH),
   cbr-xml-daily.ru (курсы ЦБ), alternative.me (F&G),
   CoinLore (fallback mcap). Кэш — KV `rates` (TTL 20 мин), обновляет GH-синк.

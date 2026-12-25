@@ -16,7 +16,7 @@
 //
 // В CI: .github/workflows/sync-portfolio.yml (каждые 15 минут)
 
-import { refreshAll, ensureRF } from "../src/index.js";
+import { refreshAll } from "../src/index.js";
 import { refreshRates } from "../src/rates.js";
 
 const CF_API = "https://api.cloudflare.com/client/v4";
@@ -59,11 +59,8 @@ const env = {
 // 1) Курсы: CoinGecko с IP GitHub-раннера работает (с IP Cloudflare — 429)
 await refreshRates(env).catch((e) => console.error("rates:", e.message));
 
-// 2) Снапшот портфеля: Zerion + РФ-кошелёк (MOEX) + ручные активы + точка истории
+// 2) Снапшот портфеля: Zerion + Other assets (AKMMA MOEX + ручные) + точка истории
 const snap = await refreshAll(env);
-
-// 3) РФ-watchlist для /api/rf (MOEX по HTTP; TTL в ensureRF — раз в час)
-await ensureRF(env).catch((e) => console.error("rf:", e.message));
 
 for (const w of snap.wallets) {
   console.log(`• ${w.id} ${w.name}: ok=${w.ok} err=${w.error || "-"} total=${w.portfolio?.total ?? "-"}`);

@@ -115,25 +115,6 @@ export const DASHBOARD_HTML = `<!doctype html>
   .lp-sym { width:70px; font-weight:600; flex-shrink:0; }
   .loading { color:#8b93a7; padding:40px; text-align:center; }
   .err-msg { color:#dc2626; }
-  .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; align-items:start; }
-  @media (max-width:960px) { .bottom-grid { grid-template-columns:1fr; } }
-  .rf-wrap { overflow-x:auto; }
-  .rf-tbl { width:100%; min-width:520px; border-collapse:collapse; font-size:13px; }
-  .rf-tbl th { text-align:left; color:#8b93a7; font-size:11px; text-transform:uppercase; letter-spacing:.5px;
-               padding:8px 8px 6px; border-bottom:1px solid #e4e8f0; white-space:nowrap; }
-  .rf-tbl td { padding:9px 8px; border-bottom:1px solid #f0f2f7; vertical-align:middle; }
-  .rf-tbl tr:last-child td { border-bottom:none; }
-  .rf-tbl .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .rf-tbl .rf-grp td { padding:12px 8px 4px; border-bottom:none; color:#66718a; font-size:11px; font-weight:700;
-                       text-transform:uppercase; letter-spacing:.5px; }
-  .rf-tick { font-weight:700; white-space:nowrap; }
-  .rf-nm { color:#5a6478; }
-  .rf-up { color:#0e9f6e; font-weight:600; }
-  .rf-down { color:#dc2626; font-weight:600; }
-  .rf-flat { color:#8b93a7; }
-  .rf-det { color:#66718a; font-size:12px; }
-  .rf-det b { color:#1b2433; font-weight:600; }
-  .rf-err { color:#dc2626; font-size:11px; }
   .fp-sub { color:#8b93a7; font-size:12px; margin:-4px 0 2px; }
   .fp-empty { color:#8b93a7; font-size:13px; padding:18px 0; }
   .fp-own { margin-top:14px; padding-top:12px; border-top:1px dashed #e4e8f0; }
@@ -153,10 +134,6 @@ export const DASHBOARD_HTML = `<!doctype html>
     <a class="refresh" href="/pools">🔥 Hot Pools</a></div>
   <div id="warn" class="warn" style="display:none"></div>
   <div class="cards" id="cards"><div class="spinner"></div><div class="loading-txt">Loading portfolios…</div></div>
-  <div class="bottom-grid">
-    <div id="rfWrap"></div>
-    <div id="fullWrap"></div>
-  </div>
 </div>
 <script src="/dash.js"></script>
 <script src="/dash2.js"></script>
@@ -197,7 +174,6 @@ function fmtMoney(v) {
 function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 // ratesHtml/fngColor определены в DASHBOARD_JS2 (файл /dash2.js, грузится сразу
 // после /dash.js в <head>) — к моменту render() после fetch они уже доступны.
-function histHtml() { return '<div class="muted">loading…</div>'; } // перерисует DASHBOARD_JS2
 // «обновлено X мин назад» (относительное время)
 function timeAgo(iso) {
   var ms = Date.now() - new Date(iso).getTime();
@@ -424,7 +400,7 @@ function render(snap) {
       '<div class="comb-col"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
       defiRow(c.cats) +
       '<div class="chart-wrap">' + donut(c.top, 210, 28) + '<div class="legend">' + legend(c.top) + "</div></div></div>" +
-      '<div class="comb-col" id="histCol"><h3 class="sec">Portfolio history</h3><div id="histChart"></div></div>' +
+      '<div class="comb-col" id="fullCol"></div>' +
       "</div></div>";
   }
   snap.wallets.forEach(function(w, i){ html += walletCard(w, i); });
@@ -554,44 +530,6 @@ function legend(entries) {
       '<span class="lval">' + fmtUSD(e.value) + "</span></div>";
   }).join("");
 }
-// --- График истории стоимости портфеля ---
-function histHtml() {
-  var el = document.getElementById("histChart");
-  if (!el) return;
-  fetch("/api/history")
-    .then(function (r) { return r.json(); })
-    .then(function (hist) {
-      if (!hist || hist.length < 2) { el.innerHTML = '<div class="muted">no history yet</div>'; return; }
-      el.innerHTML = spark(hist);
-    })
-    .catch(function () { el.innerHTML = '<div class="muted">history unavailable</div>'; });
-}
-function spark(hist) {
-  var W = 260, H = 110, P = 6;
-  var vals = hist.map(function (p) { return p.total; });
-  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-  var span = max - min || 1;
-  var x = function (i) { return P + (W - 2 * P) * i / (vals.length - 1); };
-  var y = function (v) { return H - P - (H - 2 * P) * (v - min) / span; };
-  var pts = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
-  var last = vals[vals.length - 1];
-  var first = vals[0];
-  var chg = ((last - first) / first * 100).toFixed(1);
-  var up = last >= first;
-  var fill = 'M' + x(0).toFixed(1) + "," + (H - P) + " L" + pts.join(" L") + " L" + x(vals.length - 1).toFixed(1) + "," + (H - P) + " Z";
-  var startT = hist[0].t, endT = hist[hist.length - 1].t;
-  var days = ((endT - startT) / 86400000).toFixed(0);
-  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" style="display:block">' +
-    '<defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0" stop-color="' + (up ? "#3ddc84" : "#ff7a9c") + '" stop-opacity=".35"/>' +
-    '<stop offset="1" stop-color="' + (up ? "#3ddc84" : "#ff7a9c") + '" stop-opacity="0"/></linearGradient></defs>' +
-    '<path d="' + fill + '" fill="url(#hg)"/>' +
-    '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + (up ? "#0e9f6e" : "#dc2626") + '" stroke-width="2" stroke-linejoin="round"/>' +
-    '</svg>' +
-    '<div class="rate" style="margin-top:6px"><span>' + days + ' days · ' + fmtUSD(first) + ' → ' + fmtUSD(last) + '</span>' +
-    '<b style="color:' + (up ? "#0e9f6e" : "#dc2626") + '">' + (up ? "▲" : "▼") + " " + chg + "%</b></div>";
-}
-
 // --- Ручные активы (Other assets) ---
 function manualHtml() {
   var cards = document.querySelectorAll(".card");
@@ -638,78 +576,10 @@ function manualHtml() {
 }
 `;
 
-// ================= DASHBOARD_JS3 (нижний блок: Russian Instruments + Full Portfolio) =================
-// Отдельный файл /dash3.js: функции из /dash.js (esc, fmtUSD, timeAgo) и /dash2.js
+// ================= DASHBOARD_JS3 (Full Portfolio в 3-й колонке верхнего блока + поллинг) =================
+// Отдельный файл /dash3.js: функции из /dash.js (esc, fmtUSD, timeAgo, combined) и /dash2.js
 // уже загружены; здесь же стартует поллинг startDash2().
 export const DASHBOARD_JS3 = `
-
-// --- РФ-инструменты (watchlist MOEX, /api/rf) ---
-var RF_GROUPS = [["stocks", "Stocks"], ["bonds", "Bonds"], ["pifs", "Funds (iNAV)"]];
-function rfBig(v) {
-  if (v == null || isNaN(v)) return "—";
-  if (v >= 1e12) return "₽" + (v / 1e12).toFixed(2) + "T";
-  if (v >= 1e9) return "₽" + (v / 1e9).toFixed(1) + "B";
-  if (v >= 1e6) return "₽" + (v / 1e6).toFixed(1) + "M";
-  return "₽" + Math.round(v);
-}
-function rfChg(v) {
-  if (v == null || isNaN(v)) return '<span class="rf-flat">—</span>';
-  var up = v >= 0;
-  return '<span class="' + (up ? "rf-up" : "rf-down") + '">' + (up ? "▲" : "▼") + " " + Math.abs(v).toFixed(2) + "%</span>";
-}
-function rfPrice(it) {
-  if (it.error) return "—";
-  if (it.klass === "bonds") {
-    return it.last != null ? Number(it.last).toLocaleString("en-US", { maximumFractionDigits: 3 }) + "%" : "—";
-  }
-  var p = it.last != null ? it.last : it.klass === "pifs" ? it.currentValue : it.prev;
-  return p != null ? Number(p).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ₽" : "—";
-}
-function rfDet(it) {
-  if (it.error) return '<span class="rf-err">' + esc(it.error) + "</span>";
-  if (it.klass === "stocks") return it.cap ? "Cap " + rfBig(it.cap) : "";
-  if (it.klass === "bonds") {
-    var b = [];
-    if (it.yield != null) b.push("YTM <b>" + Number(it.yield).toFixed(2) + "%</b>");
-    if (it.coupon != null) b.push("Coupon " + Number(it.coupon).toFixed(2) + " ₽");
-    if (it.matDate) b.push(String(it.matDate).split("-").reverse().join("."));
-    return b.join(" · ");
-  }
-  var p = [];
-  if (it.monthPct != null) p.push("1M " + rfChg(it.monthPct));
-  if (it.yearPct != null) p.push("1Y " + rfChg(it.yearPct));
-  return p.join(" · ");
-}
-function rfRow(it) {
-  return '<tr><td class="rf-tick">' + esc(it.secid || "?") + "</td>" +
-    '<td class="rf-nm">' + esc(it.name || "") + "</td>" +
-    '<td class="num">' + rfPrice(it) + "</td>" +
-    '<td class="num">' + rfChg(it.changePct) + "</td>" +
-    '<td class="rf-det">' + rfDet(it) + "</td></tr>";
-}
-function rfHtml() {
-  var box = document.getElementById("rfWrap");
-  if (!box) return;
-  fetch("/api/rf")
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      var items = (d && d.items) || [];
-      if (!items.length) { box.innerHTML = ""; return; }
-      var body = "";
-      RF_GROUPS.forEach(function (g) {
-        var list = items.filter(function (it) { return it.klass === g[0]; });
-        if (!list.length) return;
-        body += '<tr class="rf-grp"><td colspan="5">' + g[1] + " · " + list.length + "</td></tr>";
-        body += list.map(rfRow).join("");
-      });
-      box.innerHTML = '<div class="card comb"><div class="head"><b>🇷🇺 Russian Instruments</b> ' +
-        '<span class="ok">MOEX</span><span class="time">updated ' + timeAgo(d.updatedAt) + "</span></div>" +
-        '<div class="rf-wrap" style="margin-top:6px"><table class="rf-tbl"><thead><tr>' +
-        '<th>Ticker</th><th>Name</th><th class="num">Price</th><th class="num">1D</th><th>Details</th>' +
-        "</tr></thead><tbody>" + body + "</tbody></table></div></div>";
-    })
-    .catch(function () { box.innerHTML = ""; });
-}
 
 // --- Full Portfolio: общий обзор (стоимость, изменение, график за 30 дней, свои/заёмные) ---
 function fpSpark(hist) {
@@ -737,7 +607,7 @@ function fpSpark(hist) {
     "</svg>";
 }
 function fpHtml() {
-  var box = document.getElementById("fullWrap");
+  var box = document.getElementById("fullCol");
   if (!box) return;
   Promise.all([
     fetch("/api/history?days=30").then(function (r) { return r.json(); }),
@@ -746,9 +616,7 @@ function fpHtml() {
     var hist = (arr[0] || []).filter(function (p) { return p && p.total != null; });
     var snap = arr[1];
     var comb = snap && snap.wallets && snap.wallets.length ? combined(snap) : null;
-    var html = '<div class="card comb"><div class="head"><b>Full Portfolio</b> <span class="ok">ALL</span>' +
-      (hist.length ? '<span class="time">updated ' + timeAgo(new Date(hist[hist.length - 1].t).toISOString()) + "</span>" : "") +
-      "</div>";
+    var html = '<h3 class="sec">Full Portfolio</h3>';
     if (hist.length < 2) {
       html += '<div class="fp-empty">Not enough history yet — points are collected every ~15 min.</div>';
     } else {
@@ -757,7 +625,7 @@ function fpHtml() {
       var diff = last - first, pct = first ? diff / first * 100 : 0;
       var up = diff >= 0;
       var spanDays = Math.max(1, Math.round((hist[hist.length - 1].t - hist[0].t) / 86400000));
-      html += '<div class="total-row"><span class="total big">' + fmtUSD(shown) + "</span> " +
+      html += '<div class="total-row"><span class="total">' + fmtUSD(shown) + "</span> " +
         '<span class="chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") + Math.abs(pct).toFixed(2) + "%</span></div>" +
         '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanDays + " day" + (spanDays === 1 ? "" : "s") +
         " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div>" +
@@ -782,22 +650,19 @@ function fpHtml() {
           "</div></div>";
       }
     }
-    html += "</div>";
     box.innerHTML = html;
   }).catch(function () {});
 }
 
-// Контейнеры (история, карточка Other assets) создаёт render() из /dash.js
-// ПОСЛЕ fetch /api/data — поэтому ждём их появления поллингом (раз в 300мс).
+// Контейнеры (#fullCol в верхнем блоке, карточка Other assets) создаёт render()
+// из /dash.js ПОСЛЕ fetch /api/data — поэтому ждём их появления поллингом (раз в 300мс).
 function startDash2() {
-  rfHtml();
-  fpHtml();
-  var n = 0, histDone = false, manDone = false;
+  var n = 0, fpDone = false, manDone = false;
   var iv = setInterval(function () {
     n++;
-    if (!histDone && document.getElementById("histChart")) { histHtml(); histDone = true; }
+    if (!fpDone && document.getElementById("fullCol")) { fpHtml(); fpDone = true; }
     if (!manDone && document.querySelector("#cards .card")) { manualHtml(); manDone = true; }
-    if ((histDone && manDone) || n > 30) clearInterval(iv);
+    if ((fpDone && manDone) || n > 30) clearInterval(iv);
   }, 300);
 }
 startDash2();

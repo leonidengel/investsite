@@ -13,11 +13,10 @@
 Веб-дашборд инвест-портфеля на **Cloudflare Workers (бесплатный тариф)**. Показывает:
 
 - **Дашборд** (`/`): общий donut по 3 кошелькам (Rabby, Tangem + Other assets),
-  курсы валют/индекс страха и жадности, история стоимости портфеля, карточки
-  позиций с APR/Health Factor. Внизу — две колонки: **Russian Instruments**
-  (watchlist MOEX, `/api/rf`: акции/ОФЗ/паи, рендер в `/dash3.js` → `rfHtml()`)
-  и **Full Portfolio** (стоимость, изменение, график за 30 дней + инфографика
-  Own funds / Borrowed → `fpHtml()`).
+  курсы валют/индекс страха и жадности, карточки позиций с APR/Health Factor.
+  Верхний блок «All wallets» — 3 колонки: Markets | All wallets + donut | **Full Portfolio**
+  (стоимость, изменение, график за 30 дней + инфографика Own funds / Borrowed →
+  `/dash3.js` → `fpHtml()`). Блок Russian Instruments удалён (2026-12-25).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
 
@@ -48,12 +47,12 @@
 portfolio/
 ├── wrangler.toml                ← Worker «portfolio»: main=src/index.js, cron */15, KV DATA
 ├── src/
-  │   ├── index.js                 ← точка входа Worker'а: роуты, refreshAll, ensureRF, dispatchWorkflow, getSnapshot
+  │   ├── index.js                 ← точка входа Worker'а: роуты, refreshAll, dispatchWorkflow, getSnapshot
 │   ├── dashboard.js             ← DASHBOARD_HTML + DASHBOARD_JS + DASHBOARD_JS2 + DASHBOARD_JS3
 │   │                              (оболочка дашборда + клиентский JS в 3 файлах)
-│   ├── config.js                ← Кошельки, РФ-watchlist, токены пулов, палитра
+│   ├── config.js                ← Кошельки, токены пулов, палитра
 │   ├── rates.js                 ← Курсы валют (CoinGecko/Coinbase/ЦБ) + F&G + mcap
-│   ├── rf.js                    ← РФ-инструменты (MOEX ISS по HTTP) + кошелёк Other assets
+│   ├── rf.js                    ← кошелёк Other assets: AKMMA (MOEX ISS по HTTP) + ручные активы
 │   └── pools.js                 ← Логика пулов: классификация, средние APY, рендер
 ├── scripts/
 │   ├── sync-portfolio.mjs       ← ВНЕШНИЙ синк: Zerion + РФ + ручные + история + курсы → KV
@@ -117,10 +116,10 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~10.8 KB | разметка + CSS |
-| `/dash.js` | ~17.8 KB | основная логика рендера |
-| `/dash2.js` | ~8.5 KB | курсы, F&G-виджет, donut/legend, история, ручные активы |
-| `/dash3.js` | ~8.6 KB | Russian Instruments + Full Portfolio (график + Own/Borrowed), старт поллинга |
+| HTML-оболочка (`/`) | ~9.4 KB | разметка + CSS |
+| `/dash.js` | ~17.7 KB | основная логика рендера |
+| `/dash2.js` | ~6.3 KB | курсы, F&G-виджет, donut/legend, ручные активы |
+| `/dash3.js` | ~5.2 KB | Full Portfolio (график + Own/Borrowed), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной
@@ -139,12 +138,11 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 Браузер → GET /                → HTML-оболочка (статика из dashboard.js)
 Браузер → GET /dash.js         → DASHBOARD_JS (статика)
 Браузер → GET /dash2.js        → DASHBOARD_JS2 (статика)
-Браузер → GET /dash3.js        → DASHBOARD_JS3 (RF-таблица + Full Portfolio)
+Браузер → GET /dash3.js        → DASHBOARD_JS3 (Full Portfolio)
 Браузер → GET /api/data        → snapshot из KV (портфели)
 Браузер → GET /api/rates       → курсы из KV
 Браузер → GET /api/history     → история стоимости из KV
 Браузер → GET /api/defirates   → APR/TVL позиций (regex-извлечение из KV-чанков)
-Браузер → GET /api/rf          → РФ-watchlist из KV
 ```
 
 Всё рендерится **в браузере**. Worker на этих запросах делает почти ноль работы
@@ -159,7 +157,6 @@ refreshRates(env)          → CoinGecko/Coinbase/CBR/F&G → KV rates
 refreshAll(env)            → Zerion portfolio+positions (2 кошелька, + Aave Health Factor)
                            → rfWalletSnapshot(env): MOEX AKMMA (₽) + ручные активы (KV manual)
                            → KV snapshot + точка истории {t,total,mcap} → KV history
-ensureRF(env)              → MOEX watchlist РФ-инструментов (раз в час по TTL) → KV rf
 ```
 
 - Запускается с IP GitHub Actions (Azure) — там Zerion и CoinGecko доступны (200).
@@ -189,7 +186,6 @@ fetch yields.llama.fi/pools (10.9 MB)
 ```
 dispatchWorkflow("sync-portfolio.yml") → workflow_dispatch GH-синка (секрет GITHUB_DISPATCH_TOKEN)
 ensurePools(env)   → если poolsIndex старше ~55 мин → dispatch sync-pools.yml
-ensureRF(env)      → РФ-watchlist (/api/rf) через MOEX ISS по HTTP (TTL 1 час)
 ```
 
 Портфель и курсы воркер **не** обновляет — это делает `sync-portfolio.mjs` в CI.
@@ -203,7 +199,7 @@ GitHub `schedule` на этом репо сильно задерживается
 ```
 GET /api/refresh:
   - возвращает текущий snapshot из KV (свежесть — до 15 мин, её обеспечивает GH-синк)
-  - в waitUntil: ensureRF(env) + dispatchWorkflow("sync-portfolio.yml")
+  - в waitUntil: dispatchWorkflow("sync-portfolio.yml")
   - секрет Worker'а GITHUB_DISPATCH_TOKEN задан → шлёт
     POST /repos/leonidengel/investsite/actions/workflows/sync-portfolio.yml/dispatches
     (мгновенный запуск CI-синка). Без токена — просто отдаёт snapshot.
@@ -266,7 +262,6 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 |---|---|---|
 | `snapshot` | sync-portfolio.mjs (GH Actions) | портфели кошельков (для `/api/data`) |
 | `rates` | sync-portfolio.mjs (fallback — воркер при TTL>20м) | курсы + F&G + mcap (TTL 20 мин) |
-| `rf` | ensureRF (воркер, крон) / sync-portfolio | РФ-инструменты watchlist |
 | `history` | sync-portfolio.mjs | массив `{t, total, mcap}[]`, cap 4000 точек |
 | `manual` | `/api/manual` POST/DELETE | ручные активы Other assets: `[{id, name, value}]` |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
@@ -288,7 +283,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Метод + путь | Что делает |
 |---|---|
 | `GET /` | HTML-оболочка дашборда |
-| `GET /dash.js`, `/dash2.js`, `/dash3.js` | клиентский JS (основной / курсы+история+ручные / RF+Full Portfolio) |
+| `GET /dash.js`, `/dash2.js`, `/dash3.js` | клиентский JS (основной / курсы+F&G+ручные / Full Portfolio) |
 | `GET /pools` | HTML-оболочка пулов (из KV `poolsHtml`) |
 | `GET /api/data` | snapshot портфелей |
 | `GET /api/rates` | курсы + F&G + mcap |
@@ -296,11 +291,10 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `GET /api/pools` | индекс категорий `{updatedAt, cats}` |
 | `GET /api/pools?cat=blueChip` | пулы одной категории |
 | `GET /api/defirates?q=Сеть~проект~символ,...` | APR/TVL позиций |
-| `GET /api/rf?class=stocks` | РФ-инструменты (опционально по классу) |
 | `GET /api/manual` | список ручных активов |
 | `POST /api/manual` | добавить `{name, value}` (₽; старый `{symbol,name,units,priceRub}` тоже принимается) |
 | `DELETE /api/manual?id=` | удалить ручной актив |
-| `GET /api/refresh` | вернуть текущий snapshot из KV (+ опц. dispatch GH-синка; ensureRF в фоне) |
+| `GET /api/refresh` | вернуть текущий snapshot из KV (+ dispatch GH-синка в фоне) |
 
 ---
 
@@ -309,7 +303,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Источник | Что берём | Статус с IP Cloudflare Worker'а | Статус с Mac / GH Actions | Нюанс |
 |---|---|---|---|---|
 | **Zerion** (ключ) | портфели кошельков | ❌ **429** `Too many free organizations` (лимит `freeorgip`) | ✅ 200 | поэтому синк в GH Actions; воркер к Zerion не ходит |
-| **MOEX ISS** | РФ-бумаги (RF-инструменты, AKMMA в Other assets) | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | только `src/rf.js`, `http://iss.moex.com/iss`; USD/RUB-курсы из rates.js убраны |
+| **MOEX ISS** | AKMMA в Other assets (цена пая INAV) | HTTPS: ❌ 526 (сертификат «Russian Trusted Sub CA» не доверяется); **HTTP: ✅ 200** | HTTPS: ❌, **HTTP: ✅** | только `src/rf.js`, `http://iss.moex.com/iss`; USD/RUB-курсы из rates.js убраны |
 | **CoinGecko** | BTC/ETH/USDT/USDC, total mcap | ❌ 429 Rate Limit (без UA — 403) | ✅ 200 (с внятным UA) | курсы обновляет GH-синк; воркер — fallback |
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |

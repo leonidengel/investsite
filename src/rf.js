@@ -1,16 +1,14 @@
 // src/rf.js
-// РФ-инструменты (бэкенд-слой, UI пока не нужен) — только watchlist из config.js.
-// Акции (TQBR), облигации (TQOB), паи фондов (INAV) по одному запросу на бумагу
-// (MOEX ISS отдаёт ~1KB на инструмент) — на бесплатном тарифе Workers помещается
-// с большим запасом, крон обновляет сам.
+// Синтетический кошелёк «Other assets»: 20 паёв АКММ (MOEX, цена пая INAV) в ₽
+// + ручные активы (KV manual, название + стоимость). Watchlist РФ-инструментов
+// (/api/rf) удалён — не актуален.
 
-import { RF_WATCHLIST, RF_WALLET } from "./config.js";
+import { RF_WALLET } from "./config.js";
 import { getUsdtRub } from "./rates.js";
 
 // MOEX с 2026 отдаёт сертификат «Russian Trusted Sub CA» — Cloudflare его не доверяет
 // (ошибка 526), поэтому ходим по HTTP (порт 80): данные те же, публичные.
 const ISS = "http://iss.moex.com/iss";
-const KV_RF = "rf"; // { updatedAt, items: [...] }
 
 const base = "iss.meta=off&iss.only=securities,marketdata";
 
@@ -110,24 +108,6 @@ async function fetchSecurity(item) {
     cap: m.CAPITALIZATION ?? null,
     tradeDate: m.TRADEDATE ?? null,
   };
-}
-
-export async function refreshRF(env) {
-  const results = await Promise.all(
-    RF_WATCHLIST.map((item) =>
-      fetchSecurity(item)
-        .catch((e) => ({ secid: item.secid, name: item.name, klass: item.klass, error: String(e.message || e) }))
-    )
-  );
-  const snap = { updatedAt: new Date().toISOString(), items: results };
-  await env.DATA.put(KV_RF, JSON.stringify(snap));
-  return snap;
-}
-
-export async function getRF(env) {
-  const raw = await env.DATA.get(KV_RF);
-  if (raw) return JSON.parse(raw);
-  return refreshRF(env);
 }
 
 // ---------- Синтетический кошелёк «Other assets» ----------
