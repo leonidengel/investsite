@@ -18,7 +18,8 @@ export async function rfWalletSnapshot(env) {
     for (const m of manual) {
       const valueRub = m.value != null ? Number(m.value) : (Number(m.units) || 0) * (Number(m.priceRub) || 0);
       if (!(valueRub > 0)) continue;
-      totalRub += valueRub;
+      const included = m.enabled !== false; // галочка в UI: неотмеченные не идут в итог
+      if (included) totalRub += valueRub;
       const nm = String(m.name || m.symbol || "?");
       positions.push({
         value: valueRub,
@@ -33,6 +34,7 @@ export async function rfWalletSnapshot(env) {
         amount: null,
         manualId: m.id,
         pool: null,
+        ...(included ? {} : { excluded: true }),
       });
     }
   } catch (e) {

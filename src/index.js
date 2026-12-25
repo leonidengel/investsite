@@ -11,7 +11,7 @@ const KV_RATES = "defiRates"; // APR/TVL по протоколам (строит
 const KV_RATES_CACHE = "rates"; // курсы + F&G + mcap (пишет sync-portfolio.mjs)
 const KV_HISTORY = "history"; // сырой временной ряд {t,total,mcap}[] (15 мин, ~41 день)
 const KV_HISTORY_DAILY = "historyDaily"; // дневная история (1 точка/день) — для годового графика
-const KV_MANUAL = "manual";    // ручные активы (Other assets): [{id, name, value}] — стоимость в ₽
+const KV_MANUAL = "manual";    // ручные активы (Other assets): [{id, name, value, enabled}] — стоимость в ₽
 const KV_COIN_CHARTS = "coinCharts"; // недельные графики BTC/ETH [[t,price],...] (пишет sync-portfolio)
 const HISTORY_CAP = 4000;      // ~41 день по 96 точек/сутки — хватает на 30 дней
 const HISTORY_DAILY_CAP = 400; // ~1 год + запас дневных точек
@@ -267,12 +267,13 @@ async function updateSnapshotRF(env) {
     for (const m of manual) {
       const valueRub = m.value != null ? Number(m.value) : (Number(m.units) || 0) * (Number(m.priceRub) || 0);
       if (!(valueRub > 0)) continue;
-      totalRub += valueRub;
+      const included = m.enabled !== false; // галочка в UI: неотмеченные не идут в итог
+      if (included) totalRub += valueRub;
       const nm = String(m.name || m.symbol || "?");
       positions.push({
         value: valueRub, valueUsd: valueRub / rate, symbol: nm, name: nm, icon: "",
         chain: "", type: "wallet", cat: "crypto", protocol: "Manual", amount: null,
-        manualId: m.id, pool: null,
+        manualId: m.id, pool: null, ...(included ? {} : { excluded: true }),
       });
     }
     const totalUsd = totalRub / rate;
@@ -463,11 +464,26 @@ export default {
             id: Math.random().toString(36).slice(2, 10),
             name,
             value: Math.round(value * 100) / 100,
+            enabled: true, // галочка «учитывать в итоге» (по умолчанию включена)
           };
           list.push(item);
           await env.DATA.put(KV_MANUAL, JSON.stringify(list));
           await updateSnapshotRF(env); // сразу показать актив в снапшоте (не ждать GH-синк)
           return json({ ok: true, item });
+        }
+        if (request.method === "PATCH") {
+          // Переключить галочку «учитывать в итоге портфеля»
+          const body = await request.json().catch(() => null);
+          const id = body && body.id;
+          if (!id) return json({ error: "нужен id" }, { status: 400 });
+          const raw = await env.DATA.get(KV_MANUAL);
+          const list = raw ? JSON.parse(raw) : [];
+          const it = list.find((x) => x.id === id);
+          if (!it) return json({ error: "not found" }, { status: 404 });
+          it.enabled = body.enabled === undefined ? !(it.enabled !== false) : !!body.enabled;
+          await env.DATA.put(KV_MANUAL, JSON.stringify(list));
+          await updateSnapshotRF(env);
+          return json({ ok: true, item: it });
         }
         if (request.method === "DELETE") {
           const id = url.searchParams.get("id");

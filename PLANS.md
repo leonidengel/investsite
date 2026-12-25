@@ -12,7 +12,8 @@ _Обновлено: 2026-12-19._
   - Рендер в браузере: worker отдаёт статичную оболочку (`src/dashboard.js` → `/dash.js`, `/dash2.js`),
     браузер тянет `/api/data`, `/api/rates`, `/api/history` из KV.
   - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
-    (KV `manual`, `/api/manual`; `updateSnapshotRF` сразу обновляет снапшот).
+    (KV `manual`, `/api/manual`; `updateSnapshotRF` сразу обновляет снапшот). У каждого актива
+    галочка `enabled` (PATCH `/api/manual`): снятая — актив виден, но не входит в итог/донат.
 - **Full Portfolio** (3-я колонка верхнего блока «All wallets», вместо старого Portfolio history): стоимость портфеля, изменение и
   годовой график (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек); история теперь пишет `mcap`
   (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`). Инфографика **Own funds / Borrowed**

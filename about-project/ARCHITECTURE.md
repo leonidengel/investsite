@@ -117,9 +117,9 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~11.4 KB | разметка + CSS |
-| `/dash.js` | ~17.6 KB | основная логика рендера |
-| `/dash2.js` | ~9.4 KB | курсы, виджеты BTC/ETH/Total M.Cap/Fear Index, donut/legend, Own/Borrowed, ручные активы |
+| HTML-оболочка (`/`) | ~11.5 KB | разметка + CSS |
+| `/dash.js` | ~18.2 KB | основная логика рендера |
+| `/dash2.js` | ~10.1 KB | курсы, виджеты BTC/ETH/Total M.Cap/Fear Index, donut/legend, Own/Borrowed, ручные активы |
 | `/dash3.js` | ~9.4 KB | графики BTC/ETH/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
@@ -265,7 +265,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `history` | sync-portfolio.mjs (saveHistoryPoint) | сырой ряд `{t,total,mcap}[]`, 15 мин, cap 4000 (~41 день) |
 | `historyDaily` | sync-portfolio.mjs (saveHistoryPoint) | дневной ряд (1 точка/UTC-день), cap 400 — для годового графика (`/api/history?days=365`) |
 | `coinCharts` | sync-portfolio.mjs (refreshCoinCharts, кэш 55 мин) | недельные ряды BTC/ETH `{updatedAt, btc:[[t,price]], eth:[[t,price]]}` |
-| `manual` | `/api/manual` POST/DELETE | ручные активы Other assets: `[{id, name, value}]` |
+| `manual` | `/api/manual` POST/PATCH/DELETE | ручные активы Other assets: `[{id, name, value, enabled}]` |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
 | `poolsIndex` | sync-pools.mjs | `{updatedAt, cats:[...]}` для `/api/pools` |
 | `poolsJson:blueChip` | sync-pools.mjs | JSON категории для `/api/pools?cat=` |
@@ -296,6 +296,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `GET /api/defirates?q=Сеть~проект~символ,...` | APR/TVL позиций |
 | `GET /api/manual` | список ручных активов |
 | `POST /api/manual` | добавить `{name, value}` (₽; старый `{symbol,name,units,priceRub}` тоже принимается) |
+| `PATCH /api/manual` | переключить галочку `{id, enabled}` (учитывать в итоге) |
 | `DELETE /api/manual?id=` | удалить ручной актив |
 | `GET /api/refresh` | вернуть текущий snapshot из KV (+ dispatch GH-синка в фоне) |
 

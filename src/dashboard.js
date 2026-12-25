@@ -126,6 +126,8 @@ export const DASHBOARD_HTML = `<!doctype html>
   .del-asset { border:1px solid #e4e8f0; background:#fff; color:#98a2b3; font-size:11px; line-height:1; cursor:pointer;
                padding:4px 7px; border-radius:7px; flex-shrink:0; font-family:inherit; }
   .del-asset:hover { color:#dc2626; border-color:#f3b4b4; background:#fdecec; }
+  .man-chk { width:14px; height:14px; accent-color:#3b6ef5; cursor:pointer; flex-shrink:0; margin:0; }
+  .arow.excluded { opacity:.45; }
   .srcs { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
   .srcs.top { margin:0 0 0 auto; justify-content:flex-end; flex-wrap:nowrap; }
   .src, .refresh { font-size:12px; color:#3b6ef5; text-decoration:none; border:1px solid #dbe3f7;
@@ -378,20 +380,21 @@ function walletCard(w, wi) {
   }
   var pf = w.portfolio;
   var grouped = groupPositions(w.positions);
-  var assetsTotal = w.positions.reduce(function(s,a){ return s + a.value; }, 0) || 1;
-  var MIN_SHOW = 10; // позиции < $10 (пыль) в карточке не показываем
+  var assetsTotal = w.positions.reduce(function(s,a){ return s + (a.excluded ? 0 : a.value); }, 0) || 1;
+  var MIN_SHOW = 10; // позиции < $10 (пыль) в карточке не показываем (ручные активы показываем всегда)
   var lpCards = grouped.lp.filter(function(g){ return g.total >= MIN_SHOW; }).map(function(g){ return lpCard(g, grouped.fees[g.name] || 0); }).join("");
   var lendCards = grouped.lend.filter(function(l){ return l.total >= MIN_SHOW; }).map(function(l){ return lendingCard(l, w.health); }).join("");
-  var rows = grouped.regular.filter(function(a){ return a.value >= MIN_SHOW; }).slice(0, 10).map(function(a){
-    var pct = a.value / assetsTotal * 100;
+  var rows = grouped.regular.filter(function(a){ return a.value >= MIN_SHOW || a.manualId; }).slice(0, 10).map(function(a){
+    var pct = a.excluded ? 0 : a.value / assetsTotal * 100;
     var icon = a.icon
       ? '<img class="ic" src="' + esc(a.icon) + '" alt="" onerror="this.remove()"/>'
       : '<span class="ic ph-ic">' + esc(a.symbol.slice(0,1)) + "</span>";
     var sub = [chainName(a.chain), TYPE_NAMES[a.type] || a.type, a.protocol].filter(Boolean).join(" · ");
-    return '<div class="arow">' + icon +
+    return '<div class="arow' + (a.excluded ? " excluded" : "") + '">' + icon +
       '<div class="aname"><b>' + esc(a.symbol) + "</b><span>" + esc(sub) + "</span></div>" +
       '<div class="abar"><div class="abar-fill" style="width:' + Math.max(pct, 0.4) + '%"></div></div>' +
       '<div class="aval">' + fmt(a.value) + '</div><div class="apct">' + pct.toFixed(1) + "%</div>" +
+      (a.manualId ? '<input type="checkbox" class="man-chk" data-mid="' + esc(a.manualId) + '"' + (a.excluded ? "" : " checked") + ' title="Include in portfolio total"/>' : "") +
       (a.manualId ? '<button class="del-asset" data-mid="' + esc(a.manualId) + '" title="Delete asset">✕</button>' : "") + "</div>";
   }).join("");
   return '<div class="card"><div class="head"><b>' + esc(w.name) + '</b> <span class="ok">' + (pf.total ? "OK" : "0") + "</span>" +
@@ -671,6 +674,22 @@ function manualHtml() {
     });
   };
 }
+// Галочка «учитывать в итоге» у ручных активов (Other assets)
+document.addEventListener("change", function (e) {
+  var c = e.target;
+  if (!c || !c.classList || !c.classList.contains("man-chk")) return;
+  var id = c.getAttribute("data-mid");
+  if (!id) return;
+  c.disabled = true;
+  fetch("/api/manual", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: id, enabled: c.checked }),
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.ok) location.reload();
+    else { c.checked = !c.checked; c.disabled = false; }
+  }).catch(function () { c.checked = !c.checked; c.disabled = false; });
+});
 `;
 
 // ================= DASHBOARD_JS3 (Full Portfolio в 3-й колонке верхнего блока + поллинг) =================
