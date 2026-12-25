@@ -117,9 +117,9 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~11.9 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~11.7 KB | разметка + CSS |
 | `/dash.js` | ~18.0 KB | основная логика рендера |
-| `/dash2.js` | ~9.8 KB | курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USD(CBR)/USDT, полоса состава портфеля, ручные активы |
+| `/dash2.js` | ~8.9 KB | курсы, виджеты Total M.Cap/Fear Index/Bitcoin/Ethereum/USD ЦБ/USDT, полоса состава портфеля, ручные активы |
 | `/dash3.js` | ~9.6 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
@@ -264,7 +264,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `rates` | sync-portfolio.mjs (fallback — воркер при TTL>20м) | курсы + F&G + mcap (TTL 20 мин) |
 | `history` | sync-portfolio.mjs (saveHistoryPoint) | сырой ряд `{t,total,mcap}[]`, 15 мин, cap 4000 (~41 день) |
 | `historyDaily` | sync-portfolio.mjs (saveHistoryPoint) | дневной ряд (1 точка/UTC-день), cap 400 — для годового графика (`/api/history?days=365`) |
-| `coinCharts` | sync-portfolio.mjs (refreshCoinCharts, кэш 55 мин) | недельные ряды BTC/ETH (USD) и USDT→₽ `{updatedAt, btc, eth, usdt, usdtScale}` |
+| `coinCharts` | sync-portfolio.mjs (refreshCoinCharts, кэш 55 мин) | недельные ряды BTC/ETH (USD), USDT→₽ и USD ЦБ РФ `{updatedAt, btc, eth, usdt, usdtScale, usdCbr}` |
 | `manual` | `/api/manual` POST/PATCH/DELETE | ручные активы Other assets: `[{id, name, value, enabled}]` |
 | `poolsHtml` | sync-pools.mjs | HTML-оболочка `/pools` |
 | `poolsIndex` | sync-pools.mjs | `{updatedAt, cats:[...]}` для `/api/pools` |
@@ -289,7 +289,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | `GET /pools` | HTML-оболочка пулов (из KV `poolsHtml`) |
 | `GET /api/data` | snapshot портфелей |
 | `GET /api/rates` | курсы + F&G + mcap (`mcapSource`) |
-| `GET /api/charts` | недельные графики BTC/ETH (USD) и USDT→₽ из KV `coinCharts` |
+| `GET /api/charts` | недельные графики BTC/ETH (USD), USDT→₽ и USD ЦБ РФ из KV `coinCharts` |
 | `GET /api/history?days=7` | история стоимости: `days≤45` — сырой `history`, `days>45` — дневной `historyDaily`; окна прореживаются до ≤200 точек |
 | `GET /api/pools` | индекс категорий `{updatedAt, cats}` |
 | `GET /api/pools?cat=blueChip` | пулы одной категории |
@@ -312,7 +312,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
 | **Coinbase** | BTC/ETH spot | ✅ 200 | ✅ | fallback цен |
-| **cbr-xml-daily.ru** | USD → ₽ (ЦБ РФ) | ✅ 200 | ✅ | зеркало ЦБ; поле Previous — для 1D change |
+| **cbr-xml-daily.ru** | USD → ₽ (ЦБ РФ) + архив по дням | ✅ 200 | ✅ | зеркало ЦБ; график USD — 7 дней архива |
 | **alternative.me** | Fear & Greed | ✅ 200 | ✅ | — |
 | **DefiLlama yields** | дамп пулов + chart | (в воркере не используется) | ✅ | только sync-pools.mjs (10.9 MB) |
 | **Aave V3 (RPC)** | Health Factor | — (делает GH-синк) | ✅ | on-chain `eth_call` |

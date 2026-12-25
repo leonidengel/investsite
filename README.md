@@ -38,8 +38,8 @@
   Worker-секрет `GITHUB_DISPATCH_TOKEN` задан — запускает GH-синк сразу.
 - **Верхний ряд:** два отдельных кубика (карточки) одинаковой ширины — слева `Full Portfolio` (сверху график, снизу итог/статистика и полоса состава портфеля) | справа `Markets`. Ниже — 3 карточки кошельков.
   Markets: виджеты в стиле Dropstab — **Total M.Cap** (значение, изменение за 24ч, график по
-  истории mcap), **Fear Index** (статус, таймер, кольцо, 24h/7d ago), **BTC**, **ETH** и **USDT→₽**
-  (курс, изменение за 24ч, недельный график из `/api/charts`) + строки курсов ЦБ. USDC убран. Full Portfolio: стоимость портфеля, изменение и график
+  истории mcap), **Fear Index** (статус, таймер, кольцо, 24h/7d ago), **Bitcoin**, **Ethereum**, **USD по ЦБ РФ**
+  и **USDT по BC** (курс, изменение за 24ч, недельный график из `/api/charts`). USDC убран. Full Portfolio: стоимость портфеля, изменение и график
   за год из `/api/history?days=365` (дневная история `historyDaily`, ≤400 дней; сырые 15-мин
   точки `history` ~41 день — для коротких окон; ответ прореживается до ≤200 точек).
   В центре — одна высокая полоса состава портфеля (Stablecoins / Crypto / In DeFi (net) / Borrowed),
@@ -60,11 +60,11 @@
 
 ## Курсы, F&G, история
 
-- Верхний ряд: **Markets** (виджеты Total M.Cap, Fear Index, BTC, ETH, $ USD (CBR), USDT→₽) |
+- Верхний ряд: **Markets** (виджеты Total M.Cap, Fear Index, Bitcoin, Ethereum, USD по ЦБ РФ, USDT по BC) |
   **верхний ряд** Full Portfolio (+ полоса состава) + Markets.
 - Источники: CoinGecko (BTC/ETH/USDT, mcap, недельные графики), **BestChange** (USDT→₽ — лучший курс
   из таблицы USDT BEP20→Сбербанк, фолбэк — средневзвешенный/CoinGecko), Coinbase (fallback BTC/ETH),
-  cbr-xml-daily.ru (курс USD ЦБ РФ для виджета), alternative.me (F&G), CoinLore (fallback mcap).
+  cbr-xml-daily.ru (курс USD ЦБ РФ + архив по дням для графика), alternative.me (F&G), CoinLore (fallback mcap).
   Кэш — KV `rates`/`coinCharts` (TTL 20 мин / 55 мин), обновляет GH-синк.
 - **Нетто-состав:** DeFi показывается за вычетом долга; «All wallets» = сумма сегментов полосы;
   долг — отдельной красной строкой.

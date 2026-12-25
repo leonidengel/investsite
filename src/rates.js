@@ -208,7 +208,7 @@ export async function refreshCoinCharts(env) {
     const raw = await env.DATA.get("coinCharts");
     if (raw) {
       const cached = JSON.parse(raw);
-      if (cached.usdt && cached.usdt.length && cached.usdtScale &&
+      if (cached.usdt && cached.usdt.length && cached.usdtScale && cached.usdCbr && cached.usdCbr.length &&
           Date.now() - new Date(cached.updatedAt).getTime() < 55 * 60 * 1000) {
         // Курс BestChange мог сдвинуться — пересчитываем масштаб без запроса к CoinGecko
         if (scale !== 1 && Math.abs(scale - cached.usdtScale) > 0.0005) {
@@ -233,14 +233,43 @@ export async function refreshCoinCharts(env) {
       return [];
     }
   };
-  const [btc, eth, usdtRaw] = await Promise.all([
+  // Курс USD ЦБ РФ по дням (архив cbr-xml-daily.ru за 7 дней + сегодняшний) — для графика виджета
+  const getCbrSeries = async () => {
+    const pts = [];
+    const today = new Date();
+    for (let back = 7; back >= 1; back--) {
+      const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - back));
+      const ymd = d.toISOString().slice(0, 10).split("-");
+      const r = await fetchRetry(`https://www.cbr-xml-daily.ru/archive/${ymd[0]}/${ymd[1]}/${ymd[2]}/daily_json.js`);
+      if (!r) continue;
+      try {
+        const j = await r.json();
+        const v = j.Valute && j.Valute.USD && j.Valute.USD.Value;
+        if (v != null) pts.push([d.getTime() + 12 * 3600 * 1000, +Number(v).toFixed(4)]);
+      } catch (e) {}
+    }
+    const rc = await fetchRetry("https://www.cbr-xml-daily.ru/daily_json.js");
+    if (rc) {
+      try {
+        const j = await rc.json();
+        const v = j.Valute && j.Valute.USD && j.Valute.USD.Value;
+        if (v != null) {
+          const t = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()) + 12 * 3600 * 1000;
+          pts.push([t, +Number(v).toFixed(4)]);
+        }
+      } catch (e) {}
+    }
+    return pts;
+  };
+  const [btc, eth, usdtRaw, usdCbr] = await Promise.all([
     getSeries("bitcoin", "usd"),
     getSeries("ethereum", "usd"),
     getSeries("tether", "rub"),
+    getCbrSeries(),
   ]);
-  if (btc.length < 2 && eth.length < 2 && usdtRaw.length < 2) return null;
+  if (btc.length < 2 && eth.length < 2 && usdtRaw.length < 2 && usdCbr.length < 2) return null;
   const usdt = scale === 1 ? usdtRaw : usdtRaw.map((p) => [p[0], +(p[1] * scale).toFixed(2)]);
-  const data = { updatedAt: new Date().toISOString(), btc, eth, usdt, usdtScale: scale };
+  const data = { updatedAt: new Date().toISOString(), btc, eth, usdt, usdtScale: scale, usdCbr };
   try {
     await env.DATA.put("coinCharts", JSON.stringify(data));
   } catch (e) {

@@ -92,7 +92,7 @@ node -e "import('./src/dashboard.js').then(m => {
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
-JS2 — курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USD(CBR)/USDT, высокая полоса состава портфеля (`portfolioBarHtml`), ручные активы; JS3 — графики BTC/ETH/USDT/Total M.Cap, Full Portfolio (правый верхний кубик) + старт поллинга `startDash2()`.
+JS2 — курсы, виджеты Total M.Cap/Fear Index/Bitcoin/Ethereum/USD ЦБ/USDT, высокая полоса состава портфеля (`portfolioBarHtml`), ручные активы; JS3 — графики Bitcoin/Ethereum/USD ЦБ/USDT/Total M.Cap, Full Portfolio (правый верхний кубик) + старт поллинга `startDash2()`.
 
 ### 3.2. Шаблонные литералы: экранирование бэкслешей
 

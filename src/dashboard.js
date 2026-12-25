@@ -79,7 +79,6 @@ export const DASHBOARD_HTML = `<!doctype html>
   .mk-fng-hist b { font-size:12px; }
   .mk-fng-hist span { font-size:10px; color:#8b93a7; white-space:nowrap; }
   .mk-w-na { color:#8b93a7; font-size:12px; padding:10px 0; }
-  .mk-w-note { margin-top:auto; color:#8b93a7; font-size:10px; padding-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   @media (max-width:640px) {
     .top-row { grid-template-columns:1fr; }
   }
@@ -567,30 +566,15 @@ function coinWidgetHtml(id, label, price, fmt) {
     '<span class="mk-w-chg" id="' + id + 'Chg"></span></div>' +
     '<div class="mk-w-chart" id="' + id + 'Chart"></div></div>';
 }
-// Виджет курса USD ЦБ РФ (без графика — курс на день + изменение к предыдущему)
-function usdWidgetHtml(r) {
-  var v = r && r.usdRub != null ? Number(r.usdRub) : null;
-  var prev = r && r.usdRubPrev != null ? Number(r.usdRubPrev) : null;
-  var chg = "";
-  if (v != null && prev) {
-    var up = v >= prev;
-    chg = '<span class="mk-w-chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") +
-      Math.abs((v - prev) / prev * 100).toFixed(2) + "%</span>";
-  }
-  var note = prev != null ? "ЦБ РФ · пред. " + fmtRUB(prev) : "ЦБ РФ · курс на день";
-  return '<div class="mk-widget"><div class="mk-w-label">$ USD (CBR)</div>' +
-    '<div class="mk-w-val"><b>' + (v != null ? fmtRUB(v) : "—") + "</b>" + chg + "</div>" +
-    '<div class="mk-w-chart mk-w-note">' + note + "</div></div>";
-}
 function ratesHtml(r) {
   r = r || {};
   return '<h3 class="sec">Markets</h3>' +
     '<div class="mk-widgets">' +
     mcapWidgetHtml(r) + fngWidgetHtml(r) +
-    coinWidgetHtml("btc", "₿ Bitcoin", r.btcUsd) +
-    coinWidgetHtml("eth", "Ξ Ethereum", r.ethUsd) +
-    usdWidgetHtml(r) +
-    coinWidgetHtml("usdt", "₮ USDT→₽", r.usdtRub, fmtRUB) + "</div>";
+    coinWidgetHtml("btc", "Bitcoin", r.btcUsd) +
+    coinWidgetHtml("eth", "Ethereum", r.ethUsd) +
+    coinWidgetHtml("usdcbr", "USD по ЦБ РФ", r.usdRub, fmtRUB) +
+    coinWidgetHtml("usdt", "USDT по BC", r.usdtRub, fmtRUB) + "</div>";
 }
 // Общая капитализация в $T/$B
 function fmtMcap(v) {
@@ -727,13 +711,14 @@ function coinWidgets() {
     .then(function (r) { return r.json(); })
     .then(function (data) {
       if (!data) return;
-      [["btc", data.btc, "cbg"], ["eth", data.eth, "ceg"], ["usdt", data.usdt, "cug"]].forEach(function (item) {
+      [["btc", data.btc, "cbg"], ["eth", data.eth, "ceg"], ["usdcbr", data.usdCbr, "ccb"], ["usdt", data.usdt, "cug"]].forEach(function (item) {
         var id = item[0], pts = item[1] || [];
         if (!Array.isArray(pts) || pts.length < 2) return;
         var el = document.getElementById(id + "Chart");
         if (el) el.innerHTML = coinSpark(pts, item[2]);
         var cur = (typeof MARKETS !== "undefined" && MARKETS)
-          ? (id === "btc" ? MARKETS.btcUsd : id === "eth" ? MARKETS.ethUsd : MARKETS.usdtRub) : null;
+          ? (id === "btc" ? MARKETS.btcUsd : id === "eth" ? MARKETS.ethUsd
+            : id === "usdcbr" ? MARKETS.usdRub : MARKETS.usdtRub) : null;
         var last = cur != null ? Number(cur) : pts[pts.length - 1][1];
         var target = pts[pts.length - 1][0] - 86400000;
         var old = pts[0];
