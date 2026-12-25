@@ -52,8 +52,8 @@ node scripts/sync-pools.mjs
 | Задача | Файл + где именно |
 |---|---|
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
-| Full Portfolio (правый верхний кубик, сверху: обзор + годовой график) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=365`, `/api/data`) |
-| Полоса состава портфеля + Own/Borrowed (под Full Portfolio в правом верхнем кубике) | `src/dashboard.js` → `DASHBOARD_JS2` → `portfolioBarHtml()` |
+| Full Portfolio (левый верхний кубик, сверху: обзор + годовой график) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=365`, `/api/data`) |
+| Полоса состава портфеля + Own/Borrowed (под Full Portfolio в левом верхнем кубике) | `src/dashboard.js` → `DASHBOARD_JS2` → `portfolioBarHtml()` |
 | Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()` + `.man-chk` (PATCH); API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
 | Порог TVL пулов | `src/pools.js` → `const MIN_TVL` (сейчас 40 000) |

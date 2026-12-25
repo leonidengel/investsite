@@ -14,9 +14,9 @@
 
 - **Дашборд** (`/`): состав портфеля по 3 кошелькам (Rabby, Tangem + Other assets) — высокая сегментированная полоса,
   курсы валют/индекс страха и жадности, карточки позиций с APR/Health Factor.
-  Верхний ряд — 2 отдельных кубика (`.top-row > .card.top-card`) одинаковой ширины: Markets | правый, где сверху
-  **Full Portfolio** (стоимость, изменение, годовой график → `/dash3.js` → `fpHtml()`), снизу — итог,
-  статистика и высокая полоса состава портфеля `portfolioBarHtml`: Stablecoins / Crypto / In DeFi (net) / Borrowed + Own/Borrowed.
+  Верхний ряд — 2 отдельных кубика (`.top-row > .card.top-card`) одинаковой ширины: слева **Full Portfolio**
+  (стоимость, изменение, годовой график → `/dash3.js` → `fpHtml()`; снизу — итог, статистика и высокая полоса
+  состава портфеля `portfolioBarHtml`: Stablecoins / Crypto / In DeFi (net) / Borrowed + Own/Borrowed) | справа Markets.
   Блок Russian Instruments удалён (2026-12-25).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).

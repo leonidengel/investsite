@@ -418,12 +418,12 @@ function render(snap) {
   var c = combined(snap), html = "";
   if (c.total) {
     html += '<div class="top-row">' +
-      '<div class="card top-card">' + ratesHtml(MARKETS) + "</div>" +
       '<div class="card top-card">' +
       '<div id="fullCol"></div>' +
       '<div class="aw-bottom"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
       defiRow(c.cats) +
       portfolioBarHtml(c) + "</div></div>" +
+      '<div class="card top-card">' + ratesHtml(MARKETS) + "</div>" +
       "</div>";
   }
   snap.wallets.forEach(function(w, i){ html += walletCard(w, i); });
