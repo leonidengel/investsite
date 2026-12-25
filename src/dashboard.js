@@ -419,8 +419,8 @@ function render(snap) {
   }
   var c = combined(snap), html = "";
   if (c.total) {
-    html += '<div class="card comb"><div class="head"><b>All wallets</b> <span class="ok">OK</span>' +
-      '<span class="time">' + timeAgo(snap.updatedAt) + "</span></div>" +
+    html += '<div class="card comb"><div class="head">' +
+      '<span class="time">updated ' + timeAgo(snap.updatedAt) + "</span></div>" +
       '<div class="comb-cols">' +
       ratesHtml(MARKETS) +
       '<div class="comb-col"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
