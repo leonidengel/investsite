@@ -562,15 +562,12 @@ function coinWidgetHtml(id, label, price, fmt) {
 }
 function ratesHtml(r) {
   r = r || {};
-  var rows = "", c = function (lbl, v, f) { return v ? '<div class="rate"><span>' + lbl + "</span><b>" + f(v) + "</b></div>" : ""; };
-  rows += c("$ USD (CBR)", r.usdRub, fmtRUB) + c("€ EUR (CBR)", r.eurRub, fmtRUB) + c("£ GBP (CBR)", r.gbpRub, fmtRUB);
   return '<h3 class="sec">Markets</h3>' +
     '<div class="mk-widgets">' +
     mcapWidgetHtml(r) + fngWidgetHtml(r) +
     coinWidgetHtml("btc", "₿ Bitcoin", r.btcUsd) +
     coinWidgetHtml("eth", "Ξ Ethereum", r.ethUsd) +
-    coinWidgetHtml("usdt", "₮ USDT→₽", r.usdtRub, fmtRUB) + "</div>" +
-    rows;
+    coinWidgetHtml("usdt", "₮ USDT→₽", r.usdtRub, fmtRUB) + "</div>";
 }
 // Общая капитализация в $T/$B
 function fmtMcap(v) {

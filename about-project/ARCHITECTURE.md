@@ -119,7 +119,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 |---|---|---|
 | HTML-оболочка (`/`) | ~11.3 KB | разметка + CSS |
 | `/dash.js` | ~18.0 KB | основная логика рендера |
-| `/dash2.js` | ~9.1 KB | курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USDT, полоса состава портфеля, ручные активы |
+| `/dash2.js` | ~8.9 KB | курсы, виджеты Total M.Cap/Fear Index/BTC/ETH/USDT, полоса состава портфеля, ручные активы |
 | `/dash3.js` | ~9.4 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
@@ -154,7 +154,7 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 `.github/workflows/sync-portfolio.yml` → `scripts/sync-portfolio.mjs`:
 
 ```
-refreshRates(env)          → CoinGecko/Coinbase/CBR/F&G + BestChange (USDT→₽) → KV rates
+refreshRates(env)          → CoinGecko/Coinbase/F&G + BestChange (USDT→₽) → KV rates
 refreshAll(env)            → Zerion portfolio+positions (2 кошелька, + Aave Health Factor)
                            → rfWalletSnapshot(env): ручные активы (KV manual, ₽)
                            → KV snapshot + точка истории {t,total,mcap} → KV history
@@ -312,7 +312,6 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | **Coinpaprika** | total mcap fallback | ❌ 402 payment_required | ✅ 200 | оставлен fallback после CoinGecko |
 | **CoinLore** `api.coinlore.net/api/global/` | total mcap fallback | ✅ 200 | ✅ 200 | рабочий fallback для воркера |
 | **Coinbase** | BTC/ETH spot | ✅ 200 | ✅ | fallback цен |
-| **cbr-xml-daily.ru** | USD/EUR/GBP → ₽ | ✅ 200 | ✅ | зеркало ЦБ РФ |
 | **alternative.me** | Fear & Greed | ✅ 200 | ✅ | — |
 | **DefiLlama yields** | дамп пулов + chart | (в воркере не используется) | ✅ | только sync-pools.mjs (10.9 MB) |
 | **Aave V3 (RPC)** | Health Factor | — (делает GH-синк) | ✅ | on-chain `eth_call` |
@@ -367,7 +366,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
    Лучше стейл-кэш, чем ошибка.
 
 7. **Не портить снапшот.** Воркер никогда не вызывает Zerion (429) и не перезаписывает
-   снапшот/курсы неполными данными; источники, доступные из воркера (Coinbase, CBR,
+   снапшот/курсы неполными данными; источники, доступные из воркера (Coinbase,
    CoinLore), работают как fallback.
 
 ---

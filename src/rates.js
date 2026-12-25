@@ -16,22 +16,6 @@ const TTL_MS = 20 * 60 * 1000;
 
 const UA = { "User-Agent": "Mozilla/5.0 (compatible; investsite/1.0)", Accept: "application/json" };
 
-// Официальные курсы ЦБ РФ (cbr-xml-daily.ru — зеркало ЦБ, без ключа)
-async function fetchCbr() {
-  const r = await fetchRetry("https://www.cbr-xml-daily.ru/daily_json.js");
-  if (!r) return { usdRub: null, eurRub: null, gbpRub: null };
-  try {
-    const j = await r.json();
-    const val = (code) => {
-      const v = j.Valute && j.Valute[code];
-      return v && v.Value != null ? Number(v.Value) : null;
-    };
-    return { usdRub: val("USD"), eurRub: val("EUR"), gbpRub: val("GBP") };
-  } catch (e) {
-    return { usdRub: null, eurRub: null, gbpRub: null };
-  }
-}
-
 // fetch с ретраями на 429/5xx (CoinGecko любит рейт-лимитить)
 async function fetchRetry(url, tries = 3) {
   for (let i = 0; i < tries; i++) {
@@ -115,9 +99,8 @@ function fngAgo(arr, agoSec) {
 }
 
 export async function fetchRates() {
-  const [px, cbr, fng, mcap] = await Promise.all([
+  const [px, fng, mcap] = await Promise.all([
     fetchPx(),
-    fetchCbr(),
     fetchRetry("https://api.alternative.me/fng/?limit=10"), // текущее + история на неделю
     fetchMcap(),
   ]);
@@ -127,9 +110,6 @@ export async function fetchRates() {
     btcUsd: px.btcUsd ?? null,
     ethUsd: px.ethUsd ?? null,
     usdtRub: px.usdtRub ?? null, // USDT → ₽ (виджет Markets и РФ-конвертация)
-    usdRub: cbr.usdRub ?? null,  // официальный курс ЦБ
-    eurRub: cbr.eurRub ?? null,
-    gbpRub: cbr.gbpRub ?? null,
     totalMcap: mcap.value ?? null,       // общая капитализация, $
     mcapSource: mcap.source ?? null,     // "coingecko" | "coinpaprika" | "coinlore"
     fng: d ? Number(d.value) : null,

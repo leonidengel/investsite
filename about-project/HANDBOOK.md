@@ -88,7 +88,7 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-25): HTML 11309, dash.js 17971, dash2.js 9122, dash3.js 9427 — всё ок.
+Текущие (2026-12-25): HTML 11309, dash.js 17971, dash2.js 8854, dash3.js 9427 — всё ок.
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
@@ -137,14 +137,14 @@ var q = function (v) { return JSON.stringify(v).replace(/"/g, "&quot;"); };
 | BestChange (HTML USDT→Сбербанк) | (не используется — 690KB) | ✅ 200 |
 | Coinpaprika | ❌ 402 payment_required | ✅ 200 |
 | CoinLore (mcap) | ✅ 200 | ✅ 200 |
-| Coinbase, CBR, alternative.me | ✅ | ✅ |
+| Coinbase, alternative.me | ✅ | ✅ |
 
 **Следствия:**
 - Портфель/курсы/историю синкает **GitHub Actions** (`scripts/sync-portfolio.mjs`),
   запуск — `workflow_dispatch` из крона воркера (`GITHUB_DISPATCH_TOKEN`).
 - Воркер к Zerion **не ходит** (и не должен — иначе 429 и испорченный снапшот).
 - MOEX в проекте не используется (AKMMA и MOEX-курсы удалены 2026-12-25).
-- Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), CBR, F&G, CoinGecko для USDT (если BestChange недоступен).
+- Не убирай fallback'и: Coinbase (BTC/ETH), CoinLore (mcap), F&G, CoinGecko для USDT (если BestChange недоступен).
 
 ### 3.6. Не ретраить 4xx (кроме 429)
 
