@@ -70,22 +70,23 @@ async function fetchPx() {
   return { btcUsd, ethUsd, usdtRub, usdcRub };
 }
 
-// Общая капитализация крипторынка: CoinGecko /global, при неудаче — Coinpaprika
-// (CoinGecko может рейт-лимитить IP Cloudflare на этом эндпоинте)
+// Общая капитализация крипторынка: CoinGecko /global, при неудаче — Coinpaprika,
+// затем CoinLore. Возвращаем значение + источник: CoinLore систематически ниже
+// CoinGecko (~3.5%), поэтому в историю графика пишем только основной источник.
 export async function fetchMcap() {
   const r = await fetchRetry("https://api.coingecko.com/api/v3/global");
   if (r) {
     try {
       const j = await r.json();
       const usd = j.data?.total_market_cap?.usd;
-      if (usd != null) return Math.round(usd);
+      if (usd != null) return { value: Math.round(usd), source: "coingecko" };
     } catch (e) {}
   }
   const p = await fetchRetry("https://api.coinpaprika.com/v1/global");
   if (p) {
     try {
       const j = await p.json();
-      if (j.market_cap_usd != null) return Math.round(j.market_cap_usd);
+      if (j.market_cap_usd != null) return { value: Math.round(j.market_cap_usd), source: "coinpaprika" };
     } catch (e) {}
   }
   // Fallback 2: CoinLore (Coinpaprika отдаёт 402 payment_required с IP Cloudflare)
@@ -94,10 +95,10 @@ export async function fetchMcap() {
     try {
       const j = await cl.json();
       const usd = (Array.isArray(j) ? j[0] : j)?.total_mcap;
-      if (usd != null) return Math.round(usd);
+      if (usd != null) return { value: Math.round(usd), source: "coinlore" };
     } catch (e) {}
   }
-  return null;
+  return { value: null, source: null };
 }
 
 // Ближайшее к «N секунд назад» значение из истории F&G (alternative.me отдаёт дни)
@@ -131,7 +132,8 @@ export async function fetchRates() {
     usdRub: cbr.usdRub ?? null,  // официальный курс ЦБ
     eurRub: cbr.eurRub ?? null,
     gbpRub: cbr.gbpRub ?? null,
-    totalMcap: mcap,             // общая капитализация, $ (для графика)
+    totalMcap: mcap.value ?? null,       // общая капитализация, $
+    mcapSource: mcap.source ?? null,     // "coingecko" | "coinpaprika" | "coinlore"
     fng: d ? Number(d.value) : null,
     fngLabel: d ? d.value_classification : null,
     fng24h: fngAgo(arr, 86400),  // Fear Index 24h ago

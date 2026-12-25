@@ -17,6 +17,9 @@ _Обновлено: 2026-12-19._
   график за год (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек) + инфографика Own funds / Borrowed
   (свои vs заёмные средства, % и суммы); история теперь пишет `mcap`
   (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`).
+- **Total M.Cap**: в `rates` добавлен `mcapSource` (coingecko/coinpaprika/coinlore); в историю mcap
+  пишется только при `mcapSource=coingecko` — fallback CoinLore (~3.5% ниже) больше не ломает
+  график и 24h change; старые аномалии mcap в истории обнулены.
 - **Внешний синк портфеля** (2026-12-19): `scripts/sync-portfolio.mjs` + `.github/workflows/sync-portfolio.yml`,
   cron `*/15`. Причина: с egress-IP Cloudflare Zerion отдаёт 429 (`freeorgip`), CoinGecko — 429.
   С IP GitHub Actions всё работает. Скрипт пишет `snapshot`, `rates`, `history`, `rf` в KV через REST API.

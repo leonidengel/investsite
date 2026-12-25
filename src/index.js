@@ -188,7 +188,12 @@ async function saveHistoryPoint(env, wallets) {
     let mcap = null;
     try {
       const rr = await env.DATA.get(KV_RATES_CACHE);
-      if (rr) mcap = JSON.parse(rr).totalMcap ?? null;
+      if (rr) {
+        const rj = JSON.parse(rr);
+        // В историю пишем mcap только от основного источника (CoinGecko): fallback
+        // CoinLore даёт систематически другое значение (~3.5% ниже) и ломает график.
+        if (rj.mcapSource === "coingecko") mcap = rj.totalMcap ?? null;
+      }
     } catch (e) {}
     const raw = await env.DATA.get(KV_HISTORY);
     let hist = raw ? JSON.parse(raw) : [];
