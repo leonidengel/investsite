@@ -15,8 +15,9 @@
 - **Дашборд** (`/`): общий donut по 3 кошелькам (Rabby, Tangem + Other assets),
   курсы валют/индекс страха и жадности, карточки позиций с APR/Health Factor.
   Верхний блок «All wallets» — 3 колонки одинаковой ширины: Markets | All wallets + donut | **Full Portfolio**
-  (стоимость, изменение, годовой график + инфографика Own funds / Borrowed →
-  `/dash3.js` → `fpHtml()`). Блок Russian Instruments удалён (2026-12-25).
+  (стоимость, изменение, годовой график → `/dash3.js` → `fpHtml()`); под донатом в центральной
+  колонке — инфографика Own funds / Borrowed (`fundsStructHtml` в `/dash2.js`).
+  Блок Russian Instruments удалён (2026-12-25).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
 
@@ -118,8 +119,8 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 |---|---|---|
 | HTML-оболочка (`/`) | ~11.4 KB | разметка + CSS |
 | `/dash.js` | ~17.6 KB | основная логика рендера |
-| `/dash2.js` | ~8.4 KB | курсы, виджеты BTC/ETH/Total M.Cap/Fear Index, donut/legend, ручные активы |
-| `/dash3.js` | ~10.5 KB | графики BTC/ETH/Total M.Cap + Full Portfolio (годовой график + Own/Borrowed), старт поллинга |
+| `/dash2.js` | ~9.4 KB | курсы, виджеты BTC/ETH/Total M.Cap/Fear Index, donut/legend, Own/Borrowed, ручные активы |
+| `/dash3.js` | ~9.4 KB | графики BTC/ETH/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной

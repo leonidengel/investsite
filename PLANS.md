@@ -14,9 +14,9 @@ _Обновлено: 2026-12-19._
   - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
     (KV `manual`, `/api/manual`; `updateSnapshotRF` сразу обновляет снапшот).
 - **Full Portfolio** (3-я колонка верхнего блока «All wallets», вместо старого Portfolio history): стоимость портфеля, изменение и
-  график за год (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек) + инфографика Own funds / Borrowed
-  (свои vs заёмные средства, % и суммы); история теперь пишет `mcap`
-  (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`).
+  годовой график (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек); история теперь пишет `mcap`
+  (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`). Инфографика **Own funds / Borrowed**
+  (свои vs заёмные средства, % и суммы) — под донатом в центральной колонке (`fundsStructHtml` в `/dash2.js`).
 - **Total M.Cap**: в `rates` добавлен `mcapSource` (coingecko/coinpaprika/coinlore); в историю mcap
   пишется только при `mcapSource=coingecko` — fallback CoinLore (~3.5% ниже) больше не ломает
   график и 24h change; старые аномалии mcap в истории обнулены.
