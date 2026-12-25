@@ -424,7 +424,8 @@ function render(snap) {
       ratesHtml(MARKETS) +
       '<div class="comb-col"><div class="total-row"><span class="total big">' + fmtUSD(c.total) + "</span> " + chgHtml(c.change) + "</div>" +
       defiRow(c.cats) +
-      '<div class="chart-wrap">' + donut(c.top, 210, 28) + '<div class="legend">' + legend(c.top) + "</div></div></div>" +
+      '<div class="chart-wrap">' + donut(c.top, 210, 28) + '<div class="legend">' + legend(c.top) + "</div></div>" +
+      fundsStructHtml(c) + "</div>" +
       '<div class="comb-col" id="fullCol"></div>' +
       "</div></div>";
   }
@@ -605,6 +606,25 @@ function legend(entries) {
       '<span class="lpct">' + fmtPct(e.value / total * 100) + '</span>' +
       '<span class="lval">' + fmtUSD(e.value) + "</span></div>";
   }).join("");
+}
+// Инфографика «Funds structure» (свои vs заёмные средства) — под донатом в центре
+function fundsStructHtml(c) {
+  if (!c) return "";
+  var borrowed = (c.cats && c.cats.borrowed) || 0;
+  var own = c.total || 0;
+  var gross = own + borrowed;
+  if (!(gross > 0)) return "";
+  var ownPct = own / gross * 100, borPct = borrowed / gross * 100;
+  return '<div class="fp-own"><div class="fp-own-title">Funds structure</div>' +
+    '<div class="fp-own-bar">' +
+    '<div class="own" style="width:' + ownPct.toFixed(2) + '%"></div>' +
+    '<div class="debt" style="width:' + borPct.toFixed(2) + '%"></div></div>' +
+    '<div class="fp-own-leg">' +
+    '<div><span class="fp-dot" style="background:#3ddc84"></span>Own funds <b>' + ownPct.toFixed(1) + "%</b>" +
+    '<span class="fp-val">' + fmtUSD(own) + "</span></div>" +
+    '<div><span class="fp-dot" style="background:#ff7a9c"></span>Borrowed <b>' + borPct.toFixed(1) + "%</b>" +
+    '<span class="fp-val">' + fmtUSD(borrowed) + "</span></div>" +
+    "</div></div>";
 }
 // --- Ручные активы (Other assets) ---
 function manualHtml() {
@@ -809,25 +829,6 @@ function fpHtml() {
         '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanLbl +
         " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div>" +
         fpSpark(hist);
-    }
-    // Инфографика: свои средства vs заёмные (borrowed). Own = нетто-стоимость портфеля.
-    if (comb) {
-      var borrowed = comb.cats.borrowed || 0;
-      var own = comb.total || 0;
-      var gross = own + borrowed;
-      if (gross > 0) {
-        var ownPct = own / gross * 100, borPct = borrowed / gross * 100;
-        html += '<div class="fp-own"><div class="fp-own-title">Funds structure</div>' +
-          '<div class="fp-own-bar">' +
-          '<div class="own" style="width:' + ownPct.toFixed(2) + '%"></div>' +
-          '<div class="debt" style="width:' + borPct.toFixed(2) + '%"></div></div>' +
-          '<div class="fp-own-leg">' +
-          '<div><span class="fp-dot" style="background:#3ddc84"></span>Own funds <b>' + ownPct.toFixed(1) + "%</b>" +
-          '<span class="fp-val">' + fmtUSD(own) + "</span></div>" +
-          '<div><span class="fp-dot" style="background:#ff7a9c"></span>Borrowed <b>' + borPct.toFixed(1) + "%</b>" +
-          '<span class="fp-val">' + fmtUSD(borrowed) + "</span></div>" +
-          "</div></div>";
-      }
     }
     box.innerHTML = html;
   }).catch(function () {});
