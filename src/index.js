@@ -454,8 +454,10 @@ export default {
         // Страховка от старых битых точек: нулевые/невалидные total не отдаём
         const hist = (Array.isArray(histAll) ? histAll : []).filter((p) => p && Number.isFinite(p.total) && p.total > 0);
         const days = Number(url.searchParams.get("days") || 7);
-        const perDay = 96; // 15-минутные точки
-        let out = hist.slice(-Math.min(hist.length, days * perDay));
+        // Окно по времени (а не по числу точек): после чистки/пропусков точек
+        // «30 дней» действительно означают последние 30 дней.
+        const since = Date.now() - days * 86400000;
+        let out = hist.filter((p) => p.t >= since);
         // Прореживаем большие окна (<= 200 точек): лёгкий ответ и быстрый SVG.
         // Крайние точки сохраняем, чтобы период/изменение не искажались.
         const MAX_POINTS = 200;
