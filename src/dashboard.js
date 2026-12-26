@@ -98,8 +98,7 @@ export const DASHBOARD_HTML = `<!doctype html>
                margin-top:10px; font-size:12px; color:#66718a; }
   .pb-leg { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; }
   .pb-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
-  .pb-leg b { color:#1b2433; }
-  .pb-val { color:#8b93a7; margin-left:auto; }
+  .pb-leg b { color:#1b2433; margin-left:auto; }
   .pb-foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:11px; color:#8b93a7; }
   .pb-foot b { color:#1b2433; }
   h3.sec { font-size:12px; color:#66718a; margin:14px 0 8px; text-transform:uppercase; letter-spacing:.5px; }
@@ -607,8 +606,7 @@ function portfolioBarHtml(c) {
   var leg = segs.map(function (s) {
     var pct = s.value / gross * 100;
     return '<div class="pb-leg"><span class="pb-dot" style="background:' + s.color + '"></span>' +
-      '<span class="pb-name">' + esc(s.label) + "</span><b>" + pct.toFixed(1) + "%</b>" +
-      '<span class="pb-val">' + fmtUSD(s.value) + "</span></div>";
+      '<span class="pb-name">' + esc(s.label) + "</span><b>" + pct.toFixed(1) + "%</b></div>";
   }).join("");
   return '<div class="pb-wrap"><div class="pb-bar">' + bar + "</div>" +
     '<div class="pb-legend">' + leg + "</div>" +
