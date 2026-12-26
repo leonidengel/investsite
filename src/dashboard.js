@@ -564,9 +564,9 @@ function ratesHtml(r) {
   r = r || {};
   return '<div class="mk-widgets">' +
     mcapWidgetHtml(r) + fngWidgetHtml(r) +
-    coinWidgetHtml("btc", "Bitcoin", r.btcUsd) +
-    coinWidgetHtml("eth", "Ethereum", r.ethUsd) +
     coinWidgetHtml("usdcbr", "USD по ЦБ РФ", r.usdRub, fmtRUB) +
+    coinWidgetHtml("eth", "Ethereum", r.ethUsd) +
+    coinWidgetHtml("btc", "Bitcoin", r.btcUsd) +
     coinWidgetHtml("usdt", "USDT по BC", r.usdtRub, fmtRUB) + "</div>";
 }
 // Общая капитализация в $T/$B
