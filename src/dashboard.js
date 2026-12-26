@@ -93,7 +93,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .pb-wrap { margin-top:12px; padding-top:12px; border-top:1px dashed #e4e8f0; }
   .pb-bar { display:flex; height:52px; border-radius:10px; overflow:hidden; background:#eef1f6; }
   .pb-seg { height:100%; min-width:2px; display:flex; align-items:center; justify-content:center;
-            color:#fff; font-size:12px; font-weight:700; text-shadow:0 1px 1px rgba(0,0,0,.15); }
+            color:#fff; font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-shadow:0 1px 1px rgba(0,0,0,.15); }
   .pb-legend { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px 14px;
                margin-top:10px; font-size:12px; color:#66718a; }
   .pb-leg { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; }
@@ -594,15 +594,16 @@ function portfolioBarHtml(c) {
   if (!(gross > 0)) return "";
   var ownOutside = Math.max(own - defiNet, 0);
   var segs = [
-    { label: "Own funds (non-DeFi)", value: ownOutside, color: "#3b6ef5" },
-    { label: "In DeFi (own)", value: defiNet, color: "#8ec5ff", dark: true },
-    { label: "Borrowed", value: borrowed, color: "#38bdf8" },
+    { label: "Own funds (non-DeFi)", value: ownOutside, color: "#2563eb" },
+    { label: "In DeFi (own)", value: defiNet, color: "#60a5fa", dark: true },
+    { label: "Borrowed", value: borrowed, color: "#bfdbfe", dark: true },
   ].filter(function (s) { return s.value > 0; });
   var bar = segs.map(function (s) {
     var pct = s.value / gross * 100;
     return '<div class="pb-seg" style="width:' + pct.toFixed(2) + '%;background:' + s.color +
       (s.dark ? ";color:#0b2a5b;text-shadow:none" : "") + '" title="' +
-      esc(s.label) + " " + pct.toFixed(1) + '%">' + (pct >= 12 ? pct.toFixed(0) + "%" : "") + "</div>";
+      esc(s.label) + " " + pct.toFixed(1) + "% · " + fmtUSD(s.value) + '">' +
+      (pct >= 9 ? fmtUSD(s.value) : "") + "</div>";
   }).join("");
   var leg = segs.map(function (s) {
     var pct = s.value / gross * 100;
