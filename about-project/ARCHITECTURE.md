@@ -16,7 +16,7 @@
   курсы валют/индекс страха и жадности, карточки позиций с APR/Health Factor.
   Верхний ряд — 2 отдельных кубика (`.top-row > .card.top-card`) одинаковой ширины: слева **Full Portfolio**
   (стоимость, изменение, годовой график → `/dash3.js` → `fpHtml()`; снизу — итог, статистика и высокая полоса
-  состава портфеля `portfolioBarHtml`: Own funds (#2563eb) → In DeFi (#60a5fa) → Borrowed (#bfdbfe); в сегментах полосы — суммы) | справа Markets.
+  состава портфеля `portfolioBarHtml`: Own (#2563eb) → Own in DeFi (#60a5fa) → Borrowed (#bfdbfe); подписи и суммы — внутри сегментов полосы, над ней — Total own funds / Borrowed) | справа Markets.
   Блок Russian Instruments удалён (2026-12-25).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
   APY за окна 24ч/7–180 дней, детали пула по клику (график APY).
@@ -117,9 +117,9 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~11.8 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~11.7 KB | разметка + CSS |
 | `/dash.js` | ~17.7 KB | основная логика рендера |
-| `/dash2.js` | ~10.3 KB | курсы, виджеты Total M.Cap/Fear Index/Bitcoin/Ethereum/USD ЦБ/USDT, полоса состава портфеля, ручные активы |
+| `/dash2.js` | ~10.0 KB | курсы, виджеты Total M.Cap/Fear Index/Bitcoin/Ethereum/USD ЦБ/USDT, полоса состава портфеля, ручные активы |
 | `/dash3.js` | ~9.6 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),

@@ -8,7 +8,7 @@ _Обновлено: 2026-12-19._
   - Zerion API (ключ в `credentials/zerion-key.txt`); кошельки в `src/config.js` → WALLETS:
     Rabby (`0x8d95…`), Tangem (`0x074AEB6A74Ba6623966a095F7349E187Ebb4AbEb`, изменён 2026-11-04),
     Other assets (ручные активы, ₽; бывший Russian Stocks; AKMMA и MOEX удалены 2026-12-25).
-  - В левом верхнем кубике под графиком — высокая полоса: свои средства (синие) → из них в DeFi (светло-синие) → заём (голубые); легенда и Own/Borrowed; активы, курсы, виджеты, история, DeBank/Krystal.
+  - В левом верхнем кубике под графиком — высокая полоса: свои средства (синие) → из них в DeFi (светло-синие) → заём (голубые); подписи Own / Own in DeFi / Borrowed и суммы внутри сегментов, над полосой — Total own funds / Borrowed; активы, курсы, виджеты, история, DeBank/Krystal.
   - Рендер в браузере: worker отдаёт статичную оболочку (`src/dashboard.js` → `/dash.js`, `/dash2.js`),
     браузер тянет `/api/data`, `/api/rates`, `/api/history` из KV.
   - Ручные активы в Other assets: ➕ Add asset (название + стоимость ₽) / ✕ удалить
@@ -18,7 +18,7 @@ _Обновлено: 2026-12-19._
   годовой график (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек); история теперь пишет `mcap`
   (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`). Донат и отдельная полоса Funds structure объединены
   в одну высокую полосу состава портфеля в левом верхнем кубике под графиком (`portfolioBarHtml` в `/dash2.js`):
-  Own funds (синие) / In DeFi (светло-синие) / Borrowed (голубые): над полосой — Total own funds / Borrowed, под полосой — легенда (кружок + название), суммы в сегментах.
+  Own (#2563eb) / Own in DeFi (#60a5fa) / Borrowed (#bfdbfe): над полосой — Total own funds / Borrowed, подписи и суммы — внутри сегментов (перенос в 2 строки; у сегментов <6% — только title).
   Дубль общей суммы и 24h-изменения внизу левого кубика убран.
 - **Total M.Cap**: в `rates` добавлен `mcapSource` (coingecko/coinpaprika/coinlore); в историю mcap
   пишется только при `mcapSource=coingecko` — fallback CoinLore (~3.5% ниже) больше не ломает

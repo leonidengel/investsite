@@ -92,12 +92,10 @@ export const DASHBOARD_HTML = `<!doctype html>
   .chg.down { color:#dc2626; }
   .pb-wrap { margin-top:12px; padding-top:12px; border-top:1px dashed #e4e8f0; }
   .pb-bar { display:flex; height:52px; border-radius:10px; overflow:hidden; background:#eef1f6; }
-  .pb-seg { height:100%; min-width:2px; display:flex; align-items:center; justify-content:center;
-            color:#fff; font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-shadow:0 1px 1px rgba(0,0,0,.15); }
-  .pb-legend { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:12px; color:#66718a; }
-  .pb-leg { display:flex; align-items:center; gap:6px; white-space:nowrap; }
-  .pb-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
-  .pb-leg b { color:#1b2433; }
+  .pb-seg { height:100%; min-width:2px; display:flex; flex-wrap:wrap; align-items:center; align-content:center;
+            justify-content:center; gap:1px 5px; padding:0 3px; text-align:center; line-height:1.1;
+            color:#fff; font-size:11px; font-weight:700; overflow:hidden; text-shadow:0 1px 1px rgba(0,0,0,.15); }
+  .pb-seg-lbl, .pb-seg-val { white-space:nowrap; }
   .pb-foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 8px; font-size:11px; color:#8b93a7; }
   .pb-foot b { color:#1b2433; }
   h3.sec { font-size:12px; color:#66718a; margin:14px 0 8px; text-transform:uppercase; letter-spacing:.5px; }
@@ -597,21 +595,17 @@ function portfolioBarHtml(c) {
   ].filter(function (s) { return s.value > 0; });
   var bar = segs.map(function (s) {
     var pct = s.value / gross * 100;
+    var inner = pct >= 6
+      ? '<span class="pb-seg-lbl">' + esc(s.label) + '</span><span class="pb-seg-val">' + fmtUSD(s.value) + "</span>"
+      : "";
     return '<div class="pb-seg" style="width:' + pct.toFixed(2) + '%;background:' + s.color +
       (s.dark ? ";color:#0b2a5b;text-shadow:none" : "") + '" title="' +
-      esc(s.label) + " " + pct.toFixed(1) + "% · " + fmtUSD(s.value) + '">' +
-      (pct >= 9 ? fmtUSD(s.value) : "") + "</div>";
-  }).join("");
-  // Легенда — простая строка: кружок + название (без процентов)
-  var leg = segs.map(function (s) {
-    return '<div class="pb-leg"><span class="pb-dot" style="background:' + s.color + '"></span>' +
-      '<span class="pb-name">' + esc(s.label) + "</span></div>";
+      esc(s.label) + " " + pct.toFixed(1) + "% · " + fmtUSD(s.value) + '">' + inner + "</div>";
   }).join("");
   return '<div class="pb-wrap">' +
     '<div class="pb-foot"><span>Total own funds: <b>' + fmtUSD(own) + " · " + (own / gross * 100).toFixed(1) + "%</b></span>" +
     "<span>Borrowed: <b>" + fmtUSD(borrowed) + " · " + (borrowed / gross * 100).toFixed(1) + "%</b></span></div>" +
-    '<div class="pb-bar">' + bar + "</div>" +
-    '<div class="pb-legend">' + leg + "</div></div>";
+    '<div class="pb-bar">' + bar + "</div></div>";
 }
 // --- Ручные активы (Other assets) ---
 function manualHtml() {
