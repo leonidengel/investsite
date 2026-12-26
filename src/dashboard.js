@@ -430,7 +430,6 @@ function render(snap) {
       '<div class="card top-card">' +
       '<div id="fullCol"></div>' +
       '<div class="aw-bottom">' +
-      defiRow(c.cats) +
       portfolioBarHtml(c) + "</div></div>" +
       '<div class="card top-card">' + ratesHtml(MARKETS) + "</div>" +
       "</div>";
