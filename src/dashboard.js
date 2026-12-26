@@ -195,10 +195,10 @@ function pairRate(chainId, protocol, sym1, sym2){
 }
 function fmtMoney(v) {
   if (v == null) return "—";
-  if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
-  if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
-  if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
-  return "$" + Math.round(v);
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + "B$";
+  if (v >= 1e6) return (v / 1e6).toFixed(2) + "M$";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K$";
+  return Math.round(v) + "$";
 }
 
 function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -223,7 +223,7 @@ function setUpdated(iso) {
 }
 function fmtUSD(v) {
   if (v == null || isNaN(v)) return "—";
-  return "$" + v.toLocaleString("en-US", { maximumFractionDigits: v >= 1000 ? 0 : 2 });
+  return v.toLocaleString("en-US", { maximumFractionDigits: v >= 1000 ? 0 : 2 }) + "$";
 }
 function fmtRUB(v) {
   if (v == null || isNaN(v)) return "—";
@@ -324,7 +324,7 @@ function lpCard(g, fees) {
   if (rate && rate.a > 0) stats.push("APR " + rate.a.toFixed(1) + "%");
   if (rate && rate.t > 0) stats.push("TVL " + fmtMoney(rate.t));
   if (rate && rate.t > 0 && g.total > 0) stats.push("Share " + (g.total / rate.t * 100).toFixed(4) + "%");
-  if (fees > 0) stats.push("Fees $" + fees.toFixed(2));
+  if (fees > 0) stats.push("Fees " + fees.toFixed(2) + "$");
   var sub = esc(pp.protocol) + " · " + chainName(g.chain) + " · LP";
   if (stats.length) sub += " · " + stats.join(" · ");
   var tokens = g.tokens.map(function(t){
@@ -575,9 +575,9 @@ function ratesHtml(r) {
 // Общая капитализация в $T/$B
 function fmtMcap(v) {
   if (v == null) return "—";
-  if (v >= 1e12) return "$" + (v / 1e12).toFixed(2) + "T";
-  if (v >= 1e9) return "$" + (v / 1e9).toFixed(1) + "B";
-  return "$" + Math.round(v / 1e6) + "M";
+  if (v >= 1e12) return (v / 1e12).toFixed(2) + "T$";
+  if (v >= 1e9) return (v / 1e9).toFixed(1) + "B$";
+  return Math.round(v / 1e6) + "M$";
 }
 // Одна высокая полоса: свои средства (синие) → из них в DeFi (светло-синие) → заём (голубые).
 // Сумма сегментов = own + borrowed (gross); шкала процентов — от gross.
@@ -608,8 +608,8 @@ function portfolioBarHtml(c) {
       '<span class="pb-name">' + esc(s.label) + "</span></div>";
   }).join("");
   return '<div class="pb-wrap">' +
-    '<div class="pb-foot"><span>Total own funds: <b>' + fmtUSD(own).replace("$", "") + "$ - " + (own / gross * 100).toFixed(1) + "%</b></span>" +
-    "<span>Borrowed <b>" + (borrowed / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(borrowed) + "</span></div>" +
+    '<div class="pb-foot"><span>Total own funds: <b>' + fmtUSD(own) + " · " + (own / gross * 100).toFixed(1) + "%</b></span>" +
+    "<span>Borrowed: <b>" + fmtUSD(borrowed) + " · " + (borrowed / gross * 100).toFixed(1) + "%</b></span></div>" +
     '<div class="pb-bar">' + bar + "</div>" +
     '<div class="pb-legend">' + leg + "</div></div>";
 }

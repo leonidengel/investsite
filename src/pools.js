@@ -226,7 +226,7 @@ export function renderPoolsPage(data, subdomain) {
       <tbody id="rows"><tr><td colspan="7"><div class="spinner"></div></td></tr></tbody>
     </table>
   </div></div>
-  <div class="note">Blue-chip/Stable — LP pairs of major tokens (watchlist). Fix — single-coin lending/staking. Junk filtered out (TVL ≥ $40K, not outlier). Window APY is the pool's average APY from DefiLlama history; "—" when not enough history.</div>
+  <div class="note">Blue-chip/Stable — LP pairs of major tokens (watchlist). Fix — single-coin lending/staking. Junk filtered out (TVL ≥ 40K$, not outlier). Window APY is the pool's average APY from DefiLlama history; "—" when not enough history.</div>
 </div>
 <script>
 const PERIODS = [7, 30, 60, 90, 120, 180];
@@ -297,10 +297,10 @@ function valOf(p) {
 
 function fmtMoney(v) {
   if (v == null) return "—";
-  if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
-  if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
-  if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
-  return "$" + Math.round(v);
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + "B$";
+  if (v >= 1e6) return (v / 1e6).toFixed(2) + "M$";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K$";
+  return Math.round(v) + "$";
 }
 
 function render() {
