@@ -81,6 +81,8 @@ export const DASHBOARD_HTML = `<!doctype html>
   .mk-w-na { color:#8b93a7; font-size:12px; padding:10px 0; }
   @media (max-width:640px) {
     .top-row { grid-template-columns:1fr; }
+    .top-card:first-child { order:2; } /* мобильная версия: Markets первым, Full Portfolio вторым */
+    .top-card:last-child { order:1; }
   }
   .total-row { display:flex; align-items:baseline; gap:12px; margin:2px 0 14px; }
   .total { font-size:24px; font-weight:700; }
