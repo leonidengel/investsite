@@ -610,7 +610,7 @@ function portfolioBarHtml(c) {
   }).join("");
   return '<div class="pb-wrap"><div class="pb-bar">' + bar + "</div>" +
     '<div class="pb-legend">' + leg + "</div>" +
-    '<div class="pb-foot"><span>Own funds total <b>' + (own / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(own) + "</span>" +
+    '<div class="pb-foot"><span>Total own funds: <b>' + fmtUSD(own).replace("$", "") + "$ - " + (own / gross * 100).toFixed(1) + "%</b></span>" +
     "<span>Borrowed <b>" + (borrowed / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(borrowed) + "</span></div></div>";
 }
 // --- Ручные активы (Other assets) ---
