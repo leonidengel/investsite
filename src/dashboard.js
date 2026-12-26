@@ -83,6 +83,8 @@ export const DASHBOARD_HTML = `<!doctype html>
     .top-row { grid-template-columns:1fr; }
     .top-card:first-child { order:2; } /* мобильная версия: Markets первым, Full Portfolio вторым */
     .top-card:last-child { order:1; }
+    .pb-legend { position:static; height:auto; display:flex; flex-direction:column; gap:4px; }
+    .pb-leg { position:static; }
   }
   .total-row { display:flex; align-items:baseline; gap:12px; margin:2px 0 14px; }
   .total { font-size:24px; font-weight:700; }
@@ -94,11 +96,10 @@ export const DASHBOARD_HTML = `<!doctype html>
   .pb-bar { display:flex; height:52px; border-radius:10px; overflow:hidden; background:#eef1f6; }
   .pb-seg { height:100%; min-width:2px; display:flex; align-items:center; justify-content:center;
             color:#fff; font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-shadow:0 1px 1px rgba(0,0,0,.15); }
-  .pb-legend { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px 14px;
-               margin-top:10px; font-size:12px; color:#66718a; }
-  .pb-leg { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; }
+  .pb-legend { position:relative; height:18px; margin-top:10px; font-size:12px; color:#66718a; }
+  .pb-leg { position:absolute; top:0; display:flex; align-items:center; gap:6px; white-space:nowrap; }
   .pb-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
-  .pb-leg b { color:#1b2433; margin-left:auto; }
+  .pb-leg b { color:#1b2433; }
   .pb-foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:11px; color:#8b93a7; }
   .pb-foot b { color:#1b2433; }
   h3.sec { font-size:12px; color:#66718a; margin:14px 0 8px; text-transform:uppercase; letter-spacing:.5px; }
@@ -603,10 +604,20 @@ function portfolioBarHtml(c) {
       esc(s.label) + " " + pct.toFixed(1) + "% · " + fmtUSD(s.value) + '">' +
       (pct >= 9 ? fmtUSD(s.value) : "") + "</div>";
   }).join("");
+  // Легенда привязана к границам секторов: точка стоит ровно на левой границе
+  // своего сектора, процент сразу за названием. У правого края (start > 70%)
+  // подпись разворачивается влево, чтобы не вылезать за полосу.
+  var acc = 0;
   var leg = segs.map(function (s) {
     var pct = s.value / gross * 100;
-    return '<div class="pb-leg"><span class="pb-dot" style="background:' + s.color + '"></span>' +
-      '<span class="pb-name">' + esc(s.label) + "</span><b>" + pct.toFixed(1) + "%</b></div>";
+    var start = acc;
+    acc += pct;
+    var name = '<span class="pb-name">' + esc(s.label) + "</span><b>" + pct.toFixed(1) + "%</b>";
+    var dot = '<span class="pb-dot" style="background:' + s.color + '"></span>';
+    if (start > 70) {
+      return '<div class="pb-leg rev" style="right:' + (100 - start).toFixed(2) + '%">' + name + dot + "</div>";
+    }
+    return '<div class="pb-leg" style="left:' + start.toFixed(2) + '%">' + dot + name + "</div>";
   }).join("");
   return '<div class="pb-wrap"><div class="pb-bar">' + bar + "</div>" +
     '<div class="pb-legend">' + leg + "</div>" +
