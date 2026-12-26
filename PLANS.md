@@ -34,7 +34,7 @@ _Обновлено: 2026-12-19._
     best blue-chip / stable / fix, APY-окна 24ч/7–180 дней (DefiLlama chart).
   - Обновляет `scripts/sync-pools.mjs` (GitHub Actions `17 * * * *` / вручную) → KV.
 - **Курсы и рынок**: CoinGecko (+ fallback Coinbase, CoinLore, alternative.me) + USD ЦБ РФ (cbr-xml-daily.ru);
-  TTL 20 мин; в Markets — виджеты в стиле Dropstab: Total M.Cap (значение, 24h change, график 7д) и Fear Index (сверху первые два), затем USD по ЦБ РФ, ETH, BTC и USDT→₽ (курс, 24h change, недельный график, KV `coinCharts` + `/api/charts`, `usdt` в ₽); USDC убран.
+  TTL 20 мин; в Markets — виджеты в стиле Dropstab: Total M.Cap (значение, 24h change, график 7д) и Fear Index (сверху первые два), затем USD по ЦБ РФ, BTC, ETH и USDT→₽ (курс, 24h change, недельный график, KV `coinCharts` + `/api/charts`, `usdt` в ₽); USDC убран.
   USDT→₽ берётся с BestChange (лучший курс из таблицы USDT BEP20→Сбербанк, `usdtSource=bestchange`,
   фолбэк — средневзвешенный курс / CoinGecko); график USDT масштабируется к курсу BestChange (`usdtScale`, пересчёт при каждом синке)
   (1 точка/UTC-день, cap 400, для годового графика); `saveHistoryPoint` пишет точку только если все кошельки `ok` и total>0,
