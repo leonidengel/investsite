@@ -52,7 +52,7 @@ node scripts/sync-pools.mjs
 | Задача | Файл + где именно |
 |---|---|
 | Добавить крипто-кошелёк | `src/config.js` → `WALLETS` (добавить `{id, name, address, sources}`) |
-| Full Portfolio (левый верхний кубик, сверху: обзор + годовой график) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` / `fpSpark()` (`/api/history?days=365`, `/api/data`) |
+| Full Portfolio (левый верхний кубик: цифры обзора без графика) | `src/dashboard.js` → `DASHBOARD_JS3` → `fpHtml()` (`/api/history?days=365`, `/api/data`) |
 | Полоса состава портфеля + Own/Borrowed (под Full Portfolio в левом верхнем кубике) | `src/dashboard.js` → `DASHBOARD_JS2` → `portfolioBarHtml()` |
 | Ручные активы Other assets | `src/dashboard.js` → `DASHBOARD_JS2` → `manualHtml()` + `.man-chk` (PATCH); API `/api/manual`; `updateSnapshotRF()` в `src/index.js` |
 | Добавить токен в пулы | `src/config.js` → `POOL_BLUE_TOKENS` / `POOL_STABLE_TOKENS` |
@@ -88,11 +88,11 @@ node -e "import('./src/dashboard.js').then(m => {
 Держи запас от 18 880. Знаки ₿/₽/→/Ξ/€/£ весят 2–3 байта — строка в 19 000
 символов может оказаться 19 500 байт.
 
-Текущие (2026-12-25): HTML **11863**, dash.js **17687**, dash2.js **10213**, dash3.js **9596** — всё ок.
+Текущие (2026-12-26): HTML **11644**, dash.js **17687**, dash2.js **9957**, dash3.js **7751** — всё ок.
 
 **Если превысил:** переноси код в следующий файл (`DASHBOARD_JS2` → `/dash2.js`,
 `DASHBOARD_JS3` → `/dash3.js`) или сокращай. Сейчас: JS1 — основная логика рендера;
-JS2 — курсы, виджеты Total M.Cap/Fear Index/Bitcoin/Ethereum/USD ЦБ/USDT, высокая полоса состава портфеля (`portfolioBarHtml`), ручные активы; JS3 — графики Bitcoin/Ethereum/USD ЦБ/USDT/Total M.Cap, Full Portfolio (правый верхний кубик) + старт поллинга `startDash2()`.
+JS2 — курсы, виджеты Total M.Cap/Fear Index/Bitcoin/Ethereum/USD ЦБ/USDT, высокая полоса состава портфеля (`portfolioBarHtml`), ручные активы; JS3 — графики Bitcoin/Ethereum/USD ЦБ/USDT/Total M.Cap, Full Portfolio (левый верхний кубик, цифры без графика) + старт поллинга `startDash2()`.
 
 ### 3.2. Шаблонные литералы: экранирование бэкслешей
 

@@ -15,7 +15,7 @@
 - **Дашборд** (`/`): состав портфеля по 3 кошелькам (Rabby, Tangem + Other assets) — высокая сегментированная полоса,
   курсы валют/индекс страха и жадности, карточки позиций с APR/Health Factor.
   Верхний ряд — 2 отдельных кубика (`.top-row > .card.top-card`) одинаковой ширины: слева **Full Portfolio**
-  (стоимость, изменение, годовой график → `/dash3.js` → `fpHtml()`; снизу — итог, статистика и высокая полоса
+  (стоимость и изменение за период, без графика → `/dash3.js` → `fpHtml()`; ниже — высокая полоса
   состава портфеля `portfolioBarHtml`: Own (#2563eb) → Own in DeFi (#60a5fa) → Borrowed (#bfdbfe); подписи и суммы — внутри сегментов полосы, над ней — Total own funds / Borrowed) | справа Markets.
   Блок Russian Instruments удалён (2026-12-25).
 - **Горячие пулы** (`/pools`): топ-50 пулов в 3 категориях (Blue-chip / Stable / Fix),
@@ -117,10 +117,10 @@ Fresh isolate на каждый запрос, без JIT-разогрева. П�
 
 | Файл | Размер (на 2026-12-19) | Содержимое |
 |---|---|---|
-| HTML-оболочка (`/`) | ~11.7 KB | разметка + CSS |
+| HTML-оболочка (`/`) | ~11.6 KB | разметка + CSS |
 | `/dash.js` | ~17.7 KB | основная логика рендера |
 | `/dash2.js` | ~10.0 KB | курсы, виджеты Total M.Cap/Fear Index/Bitcoin/Ethereum/USD ЦБ/USDT, полоса состава портфеля, ручные активы |
-| `/dash3.js` | ~9.6 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (годовой график), старт поллинга |
+| `/dash3.js` | ~7.8 KB | графики BTC/ETH/USDT/Total M.Cap + Full Portfolio (цифры без графика), старт поллинга |
 
 И пулы по той же причине: страница `/pools` — лёгкая оболочка (~8–14 KB),
 данные браузер тянет из `/api/pools?cat=blueChip|stableCoin|fix` **по одной
@@ -285,7 +285,7 @@ const defiNet = Math.max(cats.defi - cats.borrowed, 0);
 | Метод + путь | Что делает |
 |---|---|
 | `GET /` | HTML-оболочка дашборда |
-| `GET /dash.js`, `/dash2.js`, `/dash3.js` | клиентский JS (основной / курсы+F&G+ручные / Full Portfolio) |
+| `GET /dash.js`, `/dash2.js`, `/dash3.js` | клиентский JS (основной / курсы+F&G+ручные / Full Portfolio + графики Markets) |
 | `GET /pools` | HTML-оболочка пулов (из KV `poolsHtml`) |
 | `GET /api/data` | snapshot портфелей |
 | `GET /api/rates` | курсы + F&G + mcap (`mcapSource`) |

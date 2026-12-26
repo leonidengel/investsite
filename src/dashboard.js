@@ -58,7 +58,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .rate { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:13px; padding:4px 0; }
   .rate span { color:#5a6478; }
   .rate b { font-variant-numeric:tabular-nums; }
-  .mk-widgets { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:2px 0 10px; }
+  .mk-widgets { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:2px 0 10px; }
   .mk-widget { background:#fff; border:1px solid #e8ecf4; border-radius:12px; padding:9px 10px; min-height:118px; min-width:0;
                display:flex; flex-direction:column; box-shadow:0 1px 2px rgba(16,24,40,.04); }
   .mk-w-label { font-size:11px; color:#8b93a7; font-weight:600; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -83,6 +83,7 @@ export const DASHBOARD_HTML = `<!doctype html>
     .top-row { grid-template-columns:1fr; }
     .top-card:first-child { order:2; } /* мобильная версия: Markets первым, Full Portfolio вторым */
     .top-card:last-child { order:1; }
+    .mk-widgets { grid-template-columns:1fr 1fr; }
   }
   .total-row { display:flex; align-items:baseline; gap:12px; margin:2px 0 14px; }
   .total { font-size:24px; font-weight:700; }
@@ -150,8 +151,6 @@ export const DASHBOARD_HTML = `<!doctype html>
   .fp-head .total-row { margin:0; }
   .fp-sub { color:#8b93a7; font-size:12px; margin:0; }
   .fp-head .fp-sub { text-align:right; flex:1; min-width:150px; }
-  .fp-chart { flex:1; min-height:64px; display:flex; margin-bottom:2px; }
-  .fp-chart svg { width:100%; height:100%; display:block; }
   .fp-empty { color:#8b93a7; font-size:13px; padding:18px 0; }
 </style></head><body>
 <div class="wrap">
@@ -802,30 +801,6 @@ function mcapWidget() {
 }
 
 // --- Full Portfolio: общий обзор (стоимость, изменение, график за 30 дней, свои/заёмные) ---
-function fpSpark(hist) {
-  var W = 520, H = 100, P = 8;
-  var vals = hist.map(function (p) { return p.total; });
-  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-  var span = max - min || 1;
-  var x = function (i) { return P + (W - 2 * P) * i / (vals.length - 1); };
-  var y = function (v) { return H - P - (H - 2 * P) * (v - min) / span; };
-  var pts = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
-  var up = vals[vals.length - 1] >= vals[0];
-  var col = up ? "#0e9f6e" : "#dc2626";
-  var grad = up ? "#3ddc84" : "#ff7a9c";
-  var base = "M" + x(0).toFixed(1) + "," + (H - P) + " L" + pts.join(" L") +
-    " L" + x(vals.length - 1).toFixed(1) + "," + (H - P) + " Z";
-  return '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="100%" preserveAspectRatio="none" style="display:block">' +
-    '<defs><linearGradient id="fpg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0" stop-color="' + grad + '" stop-opacity=".32"/>' +
-    '<stop offset="1" stop-color="' + grad + '" stop-opacity="0"/></linearGradient></defs>' +
-    '<line x1="' + P + '" y1="' + y(max).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(max).toFixed(1) + '" stroke="#eef1f6" stroke-dasharray="3 4"/>' +
-    '<line x1="' + P + '" y1="' + y(min).toFixed(1) + '" x2="' + (W - P) + '" y2="' + y(min).toFixed(1) + '" stroke="#eef1f6" stroke-dasharray="3 4"/>' +
-    '<path d="' + base + '" fill="url(#fpg)"/>' +
-    '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
-    '<circle cx="' + x(vals.length - 1).toFixed(1) + '" cy="' + y(vals[vals.length - 1]).toFixed(1) + '" r="3" fill="' + col + '"/>' +
-    "</svg>";
-}
 function fpHtml() {
   var box = document.getElementById("fullCol");
   if (!box) return;
@@ -849,8 +824,7 @@ function fpHtml() {
       html += '<div class="fp-head"><div class="total-row"><span class="total">' + fmtUSD(shown) + "</span> " +
         '<span class="chg ' + (up ? "up" : "down") + '">' + (up ? "▲ +" : "▼ −") + Math.abs(pct).toFixed(2) + "%</span></div>" +
         '<div class="fp-sub">' + (up ? "+" : "−") + fmtUSD(Math.abs(diff)) + " over " + spanLbl +
-        " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div></div>" +
-        '<div class="fp-chart">' + fpSpark(hist) + "</div>";
+        " · " + fmtUSD(first) + " → " + fmtUSD(last) + "</div></div>";
     }
     box.innerHTML = html;
   }).catch(function () {});
