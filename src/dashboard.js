@@ -593,8 +593,8 @@ function portfolioBarHtml(c) {
   if (!(gross > 0)) return "";
   var ownOutside = Math.max(own - defiNet, 0);
   var segs = [
-    { label: "Own funds (non-DeFi)", value: ownOutside, color: "#2563eb" },
-    { label: "In DeFi (own)", value: defiNet, color: "#60a5fa", dark: true },
+    { label: "Own", value: ownOutside, color: "#2563eb" },
+    { label: "Own in DeFi", value: defiNet, color: "#60a5fa", dark: true },
     { label: "Borrowed", value: borrowed, color: "#bfdbfe", dark: true },
   ].filter(function (s) { return s.value > 0; });
   var bar = segs.map(function (s) {
