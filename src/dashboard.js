@@ -615,7 +615,8 @@ function portfolioBarHtml(c) {
     var name = '<span class="pb-name">' + esc(s.label) + "</span><b>" + pct.toFixed(1) + "%</b>";
     var dot = '<span class="pb-dot" style="background:' + s.color + '"></span>';
     if (start > 70) {
-      return '<div class="pb-leg rev" style="right:' + (100 - start).toFixed(2) + '%">' + name + dot + "</div>";
+      // якорь по левой границе сектора: точка 9px шириной, поэтому сдвигаем на её ширину
+      return '<div class="pb-leg rev" style="right:calc(' + (100 - start).toFixed(2) + '% - 9px)">' + name + dot + "</div>";
     }
     return '<div class="pb-leg" style="left:' + start.toFixed(2) + '%">' + dot + name + "</div>";
   }).join("");
