@@ -568,8 +568,7 @@ function coinWidgetHtml(id, label, price, fmt) {
 }
 function ratesHtml(r) {
   r = r || {};
-  return '<h3 class="sec">Markets</h3>' +
-    '<div class="mk-widgets">' +
+  return '<div class="mk-widgets">' +
     mcapWidgetHtml(r) + fngWidgetHtml(r) +
     coinWidgetHtml("btc", "Bitcoin", r.btcUsd) +
     coinWidgetHtml("eth", "Ethereum", r.ethUsd) +
@@ -845,7 +844,7 @@ function fpHtml() {
     var hist = (arr[0] || []).filter(function (p) { return p && p.total != null; });
     var snap = arr[1];
     var comb = snap && snap.wallets && snap.wallets.length ? combined(snap) : null;
-    var html = '<h3 class="sec">Full Portfolio</h3>';
+    var html = '';
     if (hist.length < 2) {
       html += '<div class="fp-empty">Not enough history yet — points are collected every ~15 min.</div>';
     } else {
