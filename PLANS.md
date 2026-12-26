@@ -18,7 +18,7 @@ _Обновлено: 2026-12-19._
   годовой график (дневная история KV `historyDaily`, ~400 дней; `/api/history?days=365` прореживается до ≤200 точек); история теперь пишет `mcap`
   (исправлен неверный KV-ключ `rates` в `saveHistoryPoint`). Донат и отдельная полоса Funds structure объединены
   в одну высокую полосу состава портфеля в левом верхнем кубике под графиком (`portfolioBarHtml` в `/dash2.js`):
-  Own funds (синие) / In DeFi (светло-синие) / Borrowed (голубые), легенда с процентами (суммы в полосе) и строка Total own funds: <сумма>$ - <процент> / Borrowed.
+  Own funds (синие) / In DeFi (светло-синие) / Borrowed (голубые): над полосой — Total own funds / Borrowed, под полосой — легенда (кружок + название), суммы в сегментах.
   Дубль общей суммы и 24h-изменения внизу левого кубика убран.
 - **Total M.Cap**: в `rates` добавлен `mcapSource` (coingecko/coinpaprika/coinlore); в историю mcap
   пишется только при `mcapSource=coingecko` — fallback CoinLore (~3.5% ниже) больше не ломает

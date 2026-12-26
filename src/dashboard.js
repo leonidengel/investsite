@@ -98,7 +98,7 @@ export const DASHBOARD_HTML = `<!doctype html>
   .pb-leg { display:flex; align-items:center; gap:6px; white-space:nowrap; }
   .pb-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
   .pb-leg b { color:#1b2433; }
-  .pb-foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:11px; color:#8b93a7; }
+  .pb-foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 8px; font-size:11px; color:#8b93a7; }
   .pb-foot b { color:#1b2433; }
   h3.sec { font-size:12px; color:#66718a; margin:14px 0 8px; text-transform:uppercase; letter-spacing:.5px; }
   .arow { display:flex; align-items:center; gap:10px; padding:7px 0; border-top:1px solid #f0f2f7; font-size:12px; }
@@ -602,16 +602,16 @@ function portfolioBarHtml(c) {
       esc(s.label) + " " + pct.toFixed(1) + "% · " + fmtUSD(s.value) + '">' +
       (pct >= 9 ? fmtUSD(s.value) : "") + "</div>";
   }).join("");
-  // Легенда — простая строка: точка · название · процент, элементы с отступами и переносом
+  // Легенда — простая строка: кружок + название (без процентов)
   var leg = segs.map(function (s) {
-    var pct = s.value / gross * 100;
     return '<div class="pb-leg"><span class="pb-dot" style="background:' + s.color + '"></span>' +
-      '<span class="pb-name">' + esc(s.label) + "</span><b>" + pct.toFixed(1) + "%</b></div>";
+      '<span class="pb-name">' + esc(s.label) + "</span></div>";
   }).join("");
-  return '<div class="pb-wrap"><div class="pb-bar">' + bar + "</div>" +
-    '<div class="pb-legend">' + leg + "</div>" +
+  return '<div class="pb-wrap">' +
     '<div class="pb-foot"><span>Total own funds: <b>' + fmtUSD(own).replace("$", "") + "$ - " + (own / gross * 100).toFixed(1) + "%</b></span>" +
-    "<span>Borrowed <b>" + (borrowed / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(borrowed) + "</span></div></div>";
+    "<span>Borrowed <b>" + (borrowed / gross * 100).toFixed(1) + "%</b> · " + fmtUSD(borrowed) + "</span></div>" +
+    '<div class="pb-bar">' + bar + "</div>" +
+    '<div class="pb-legend">' + leg + "</div></div>";
 }
 // --- Ручные активы (Other assets) ---
 function manualHtml() {
